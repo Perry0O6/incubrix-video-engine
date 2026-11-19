@@ -18,6 +18,7 @@ dev = [
     "jsonschema>=4.22.0,<5.0.0",
     "ruff>=0.4.0,<1.0.0",
     "build>=1.2.0,<2.0.0",
+    "hypothesis>=6.100.0,<7.0.0",
 ]
 service = [
     "pydantic-settings>=2.2.0,<3.0.0",
@@ -36,7 +37,7 @@ diarization = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/shared"]
+packages = ["src/shared", "src/timeline"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
