@@ -14,6 +14,7 @@ Design invariants:
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
@@ -49,12 +50,14 @@ from shared.contracts import (
     UpdateCaptionOp,
     WarningItem,
 )
+from shared.ids import validate_id
 from timeline.anchors import resolve_anchor
 from timeline.intervals import (
     IntInterval,
     contains_interval,
     difference,
     intersect,
+    split_interval,
     validate_non_overlapping,
 )
 from timeline.timing import MAX_PLAYBACK_SPEED, MIN_PLAYBACK_SPEED
@@ -155,8 +158,22 @@ class _ActiveHistorySnapshot:
     revoked_comp_ids: frozenset[str]
 
 
+_MAX_ID_LEN = 128
+_DIGEST_HEX_LEN = 16
+
+
 def _err(code: ErrorCode, message: str, **details: object) -> ErrorDetail:
     return ErrorDetail(code=code, message=message, retryable=False, details=dict(details))
+
+
+def _format_validation_anchor_id(op_id: str) -> str:
+    """Build a deterministic <= 128-char validation anchor_id validated by frozen validate_id."""
+    direct = f"val_{op_id}"
+    if len(direct) <= _MAX_ID_LEN:
+        return validate_id(direct)
+    digest = hashlib.sha256(f"val_|{op_id}".encode()).hexdigest()[:_DIGEST_HEX_LEN]
+    avail = _MAX_ID_LEN - len("val_") - 1 - _DIGEST_HEX_LEN
+    return validate_id(f"val_{op_id[:avail]}_{digest}")
 
 
 def _to_int_interval(interval: FrameInterval) -> IntInterval:
@@ -411,7 +428,7 @@ def _resolve_op_anchor(
 
     try:
         anchor = ContentAnchor(
-            anchor_id=f"val_{op_id}",
+            anchor_id=_format_validation_anchor_id(op_id),
             transcript_version=transcript_version,
             word_ids=word_list,
             original_word_outcomes={wid: "PRESERVED" for wid in word_list},
@@ -461,6 +478,78 @@ def _resolve_op_anchor(
     return res.slices, [], warnings
 
 
+def _check_specific_instance_split_conflicts(
+    op_id: str,
+    fragments_by_origin: Mapping[str, Sequence[tuple[str, IntInterval]]],
+    state: TimelineState,
+    context: ValidationContext | None,
+) -> list[ErrorDetail]:
+    """Fail closed at validation time if a structural split bisects a SPECIFIC_INSTANCE anchor."""
+    split_origins = {sid: frags for sid, frags in fragments_by_origin.items() if len(frags) >= 2}
+    if not split_origins:
+        return []
+
+    elided = context.elided_zero_frame_segment_ids if context is not None else frozenset()
+    anchors: list[ContentAnchor] = [
+        *(cap.anchor for cap in state.projection.captions),
+        *(fx.anchor for fx in state.projection.audio_effects),
+    ]
+    errors: list[ErrorDetail] = []
+
+    for anchor in anchors:
+        if anchor.occurrence_scope != "SPECIFIC_INSTANCE":
+            continue
+        target_id = anchor.target_segment_instance_id
+        if target_id is None or target_id not in split_origins:
+            continue
+        res = resolve_anchor(anchor, state, elided_zero_frame_segment_ids=elided)
+        if not res.ok or not res.slices:
+            continue
+        slice_ivs = [_to_int_interval(sl.src_frames) for sl in res.slices]
+        matching_frag_ids: list[str] = []
+        for frag_id, frag_iv in split_origins[target_id]:
+            if any(intersect(siv, frag_iv) is not None for siv in slice_ivs):
+                matching_frag_ids.append(frag_id)
+        if len(matching_frag_ids) >= 2:
+            errors.append(
+                _err(
+                    ErrorCode.IMPOSSIBLE_OPERATION,
+                    f"SPECIFIC_INSTANCE anchor '{anchor.anchor_id}' targeting '{target_id}' "
+                    f"would span multiple split fragments {matching_frag_ids} and cannot be "
+                    f"represented under frozen ContentAnchor.",
+                    op_id=op_id,
+                    anchor_id=anchor.anchor_id,
+                    original_segment_instance_id=target_id,
+                    matching_fragment_ids=matching_frag_ids,
+                    reason="specific_instance_anchor_split_across_multiple_fragments",
+                )
+            )
+    return errors
+
+
+def _fragments_after_cuts(
+    state: TimelineState,
+    cuts_by_segment: Mapping[str, Sequence[IntInterval]],
+) -> dict[str, list[tuple[str, IntInterval]]]:
+    """Compute post-cut fragment `(frag_id, interval)` lists per split segment."""
+    fragments: dict[str, list[tuple[str, IntInterval]]] = {}
+    for seg in state.projection.segments:
+        cuts = cuts_by_segment.get(seg.segment_instance_id)
+        if not cuts:
+            continue
+        remaining: list[IntInterval] = [_to_int_interval(seg.src_frames)]
+        for cut in cuts:
+            next_rem: list[IntInterval] = []
+            for piece in remaining:
+                next_rem.extend(difference(piece, cut))
+            remaining = next_rem
+        if len(remaining) >= 2:
+            fragments[seg.segment_instance_id] = [
+                (f"{seg.segment_instance_id}.p{idx}", piece) for idx, piece in enumerate(remaining)
+            ]
+    return fragments
+
+
 def _validate_cut_range(
     op_id: str,
     payload: CutRangeOp,
@@ -486,6 +575,12 @@ def _validate_cut_range(
                     op_id=op_id,
                 )
             )
+        else:
+            errors.extend(
+                _check_specific_instance_split_conflicts(
+                    op_id, _fragments_after_cuts(state, cuts_by_seg), state, context
+                )
+            )
     return errors, []
 
 
@@ -493,6 +588,7 @@ def _validate_keep_only_range(
     op_id: str,
     payload: KeepOnlyRangeOp,
     state: TimelineState,
+    context: ValidationContext | None,
 ) -> tuple[list[ErrorDetail], list[WarningItem]]:
     errors = _validate_occurrence_slices(payload.target_slices, state, op_id)
     if not errors and not state.projection.segments:
@@ -503,6 +599,18 @@ def _validate_keep_only_range(
                 op_id=op_id,
             )
         )
+    elif not errors:
+        kept_by_seg: dict[str, list[IntInterval]] = {}
+        for sl in payload.target_slices:
+            kept_by_seg.setdefault(sl.segment_instance_id, []).append(
+                _to_int_interval(sl.src_frames)
+            )
+        frags = {
+            sid: [(f"{sid}.k{idx}", iv) for idx, iv in enumerate(sorted(ivs))]
+            for sid, ivs in kept_by_seg.items()
+            if len(ivs) >= 2
+        }
+        errors.extend(_check_specific_instance_split_conflicts(op_id, frags, state, context))
     return errors, []
 
 
@@ -510,6 +618,7 @@ def _validate_reorder_segments(
     op_id: str,
     payload: ReorderSegmentsOp,
     state: TimelineState,
+    context: ValidationContext | None,
 ) -> tuple[list[ErrorDetail], list[WarningItem]]:
     errors = _validate_occurrence_slices(
         payload.move_slices,
@@ -546,6 +655,30 @@ def _validate_reorder_segments(
                         )
                     )
                     break
+    if not errors:
+        move_by_seg: dict[str, list[IntInterval]] = {}
+        for sl in payload.move_slices:
+            move_by_seg.setdefault(sl.segment_instance_id, []).append(
+                _to_int_interval(sl.src_frames)
+            )
+        frags: dict[str, list[tuple[str, IntInterval]]] = {}
+        for seg in state.projection.segments:
+            moved_ivs = move_by_seg.get(seg.segment_instance_id)
+            if not moved_ivs:
+                continue
+            rem: list[IntInterval] = [_to_int_interval(seg.src_frames)]
+            for cut in moved_ivs:
+                nxt: list[IntInterval] = []
+                for piece in rem:
+                    nxt.extend(difference(piece, cut))
+                rem = nxt
+            combined = [
+                *((f"{seg.segment_instance_id}.p{i}", pc) for i, pc in enumerate(rem)),
+                *((f"{seg.segment_instance_id}.m{i}", mv) for i, mv in enumerate(moved_ivs)),
+            ]
+            if len(combined) >= 2:
+                frags[seg.segment_instance_id] = combined
+        errors.extend(_check_specific_instance_split_conflicts(op_id, frags, state, context))
     return errors, []
 
 
@@ -576,6 +709,7 @@ def _validate_set_speed(
     op_id: str,
     payload: SetSpeedOp,
     state: TimelineState,
+    context: ValidationContext | None,
 ) -> tuple[list[ErrorDetail], list[WarningItem]]:
     errors: list[ErrorDetail] = []
     speed_frac: Fraction = payload.speed.as_fraction()
@@ -588,6 +722,24 @@ def _validate_set_speed(
             )
         )
     errors.extend(_validate_occurrence_slices(payload.target_slices, state, op_id))
+    if not errors:
+        targets_by_seg: dict[str, list[IntInterval]] = {}
+        for sl in payload.target_slices:
+            targets_by_seg.setdefault(sl.segment_instance_id, []).append(
+                _to_int_interval(sl.src_frames)
+            )
+        frags: dict[str, list[tuple[str, IntInterval]]] = {}
+        for seg in state.projection.segments:
+            tivs = targets_by_seg.get(seg.segment_instance_id)
+            if not tivs:
+                continue
+            points = [pt for iv in tivs for pt in (iv.start, iv.end)]
+            pieces = split_interval(_to_int_interval(seg.src_frames), points)
+            if len(pieces) >= 2:
+                frags[seg.segment_instance_id] = [
+                    (f"{seg.segment_instance_id}.sp{idx}", pc) for idx, pc in enumerate(pieces)
+                ]
+        errors.extend(_check_specific_instance_split_conflicts(op_id, frags, state, context))
     return errors, []
 
 
@@ -884,7 +1036,43 @@ def _validate_remove_fillers(
                 op_id=op_id,
             )
         ], warnings
-    return [], warnings
+    split_errs = _check_specific_instance_split_conflicts(
+        op_id, _fragments_after_cuts(state, cuts_by_seg), state, context
+    )
+    return split_errs, warnings
+
+
+def compute_silence_cut_intervals(
+    silence_intervals: Sequence[FrameInterval],
+    *,
+    min_silence_frames: int,
+    keep_pad_frames: int,
+    segments: Sequence[ProjectedSegment],
+) -> dict[str, list[IntInterval]]:
+    """Compute segmentation-independent silence cuts per projected segment.
+
+    1. Evaluate each full silence interval against `min_silence_frames`.
+    2. Apply `keep_pad_frames` at the original silence interval boundaries.
+    3. Intersect each resulting cut interval with every projected segment's `src_frames`.
+    """
+    global_cuts: list[IntInterval] = []
+    for sil in silence_intervals:
+        sil_iv = _to_int_interval(sil)
+        if sil_iv.length < min_silence_frames:
+            continue
+        cut_start = sil_iv.start + keep_pad_frames
+        cut_end = sil_iv.end - keep_pad_frames
+        if cut_start < cut_end:
+            global_cuts.append(IntInterval(start=cut_start, end=cut_end))
+
+    cuts_by_seg: dict[str, list[IntInterval]] = {}
+    for seg in segments:
+        seg_iv = _to_int_interval(seg.src_frames)
+        for cut in global_cuts:
+            overlap = intersect(cut, seg_iv)
+            if overlap is not None:
+                cuts_by_seg.setdefault(seg.segment_instance_id, []).append(overlap)
+    return cuts_by_seg
 
 
 def _validate_remove_silences(
@@ -906,19 +1094,12 @@ def _validate_remove_silences(
             )
         ], []
 
-    cuts_by_seg: dict[str, list[IntInterval]] = {}
-    for seg in state.projection.segments:
-        seg_iv = _to_int_interval(seg.src_frames)
-        for sil in silences:
-            overlap = intersect(_to_int_interval(sil), seg_iv)
-            if overlap is None or overlap.length < payload.min_silence_frames:
-                continue
-            cut_start = overlap.start + payload.keep_pad_frames
-            cut_end = overlap.end - payload.keep_pad_frames
-            if cut_start < cut_end:
-                cuts_by_seg.setdefault(seg.segment_instance_id, []).append(
-                    IntInterval(start=cut_start, end=cut_end)
-                )
+    cuts_by_seg = compute_silence_cut_intervals(
+        silences,
+        min_silence_frames=payload.min_silence_frames,
+        keep_pad_frames=payload.keep_pad_frames,
+        segments=state.projection.segments,
+    )
 
     if _remaining_frames_after_cuts(state, cuts_by_seg) == 0:
         return [
@@ -928,7 +1109,10 @@ def _validate_remove_silences(
                 op_id=op_id,
             )
         ], []
-    return [], []
+    split_errs = _check_specific_instance_split_conflicts(
+        op_id, _fragments_after_cuts(state, cuts_by_seg), state, context
+    )
+    return split_errs, []
 
 
 def _validate_add_bgm_ducking(
@@ -1212,18 +1396,20 @@ def _validate_single_with_context(
         )
     elif op_type == OpType.KEEP_ONLY_RANGE:
         op_errs, op_warns = _validate_keep_only_range(
-            op_id, KeepOnlyRangeOp.model_validate(raw), state
+            op_id, KeepOnlyRangeOp.model_validate(raw), state, context
         )
     elif op_type == OpType.REORDER_SEGMENTS:
         op_errs, op_warns = _validate_reorder_segments(
-            op_id, ReorderSegmentsOp.model_validate(raw), state
+            op_id, ReorderSegmentsOp.model_validate(raw), state, context
         )
     elif op_type == OpType.DUPLICATE_SEGMENT:
         op_errs, op_warns = _validate_duplicate_segment(
             op_id, DuplicateSegmentOp.model_validate(raw), state
         )
     elif op_type == OpType.SET_SPEED:
-        op_errs, op_warns = _validate_set_speed(op_id, SetSpeedOp.model_validate(raw), state)
+        op_errs, op_warns = _validate_set_speed(
+            op_id, SetSpeedOp.model_validate(raw), state, context
+        )
     elif op_type == OpType.MUTE_WORDS:
         op_errs, op_warns = _validate_mute_or_bleep(
             op_id, MuteWordsOp.model_validate(raw), state, context

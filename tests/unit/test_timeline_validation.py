@@ -26,8 +26,10 @@ from shared.contracts import (
     WordCorrectionEntry,
     WordToken,
 )
+from shared.ids import validate_id
 from timeline.validation import (
     ValidationContext,
+    _format_validation_anchor_id,
     validate_operation,
     validate_operations,
 )
@@ -1447,3 +1449,140 @@ def test_batch_compensation_dependency_scanning_rules() -> None:
     assert res_5.valid is True
     assert res_5.results[1].warnings == ()
     assert canonical_json_text(st) == before_state
+
+
+def test_audit_c_remove_silences_validation_is_segmentation_independent() -> None:
+    # Full silence [20, 40) (len 20 >= min 15), keep_pad=2 -> global cut [22, 38).
+    # Splitting footage inside silence at frame 30 produces two 10-frame overlaps (< 15),
+    # yet validation must still evaluate the full silence interval identically.
+    tv_60 = [
+        TranscriptVersion(
+            version=1,
+            parent_version=None,
+            stt_provider="mock",
+            words=[_word("w1", "hello", 5, 20), _word("w2", "world", 40, 55)],
+        )
+    ]
+    ctx = ValidationContext(silence_intervals=(FrameInterval(start_frame=20, end_frame=40),))
+    op_sil = _op(
+        "op_sil_split",
+        OpType.REMOVE_SILENCES,
+        {"min_silence_frames": 15, "keep_pad_frames": 2},
+    )
+
+    st_split = _base_state(
+        transcript_versions=tv_60,
+        segments=[
+            _seg("s_left", 0, 30, 0, ["w1"]),
+            _seg("s_right", 30, 60, 30, ["w2"]),
+        ],
+        duration_frames=60,
+    )
+    assert validate_operation(op_sil, st_split, context=ctx).valid is True
+
+    # Entire timeline [22, 38) covered by cut [22, 38) -> EMPTY_TIMELINE_REJECTED even if split
+    st_all_sil_split = _base_state(
+        transcript_versions=tv_60,
+        segments=[
+            _seg("s_l", 22, 30, 0, []),
+            _seg("s_r", 30, 38, 8, []),
+        ],
+        duration_frames=60,
+    )
+    res_empty = validate_operation(op_sil, st_all_sil_split, context=ctx)
+    assert res_empty.valid is False
+    assert res_empty.errors[0].code == ErrorCode.EMPTY_TIMELINE_REJECTED
+
+
+def test_r7_max_length_op_id_validation_anchor_stays_bounded() -> None:
+    st = _base_state()
+    max_op_id = "o" * 128
+    max_op_id_alt = ("o" * 127) + "p"
+    ctx = ValidationContext(filler_word_ids_by_version={1: frozenset({"w2"})})
+
+    # Helper invariants: ordinary-length preserved, 128-char bounded, deterministic, distinct
+    assert _format_validation_anchor_id("op_1") == "val_op_1"
+    id_a1 = _format_validation_anchor_id(max_op_id)
+    id_a2 = _format_validation_anchor_id(max_op_id)
+    id_b = _format_validation_anchor_id(max_op_id_alt)
+    assert len(id_a1) <= 128 and len(id_b) <= 128
+    assert validate_id(id_a1) == id_a1
+    assert validate_id(id_b) == id_b
+    assert id_a1 == id_a2
+    assert id_a1 != id_b
+
+    op_rf = _op(max_op_id, OpType.REMOVE_FILLERS, {"word_ids": ["w2"], "transcript_version": 1})
+    op_rf_alt = _op(
+        max_op_id_alt, OpType.REMOVE_FILLERS, {"word_ids": ["w2"], "transcript_version": 1}
+    )
+    assert validate_operation(op_rf, st, context=ctx).valid is True
+    assert validate_operation(op_rf_alt, st, context=ctx).valid is True
+
+    op_mute = _op(
+        "m" * 128,
+        OpType.MUTE_WORDS,
+        {
+            "effect_id": "fx_long_op",
+            "word_ids": ["w1"],
+            "transcript_version": 1,
+            "fallback_src_frames": {"start_frame": 10, "end_frame": 30},
+        },
+    )
+    assert validate_operation(op_mute, st).valid is True
+
+
+def test_r7_validation_predicts_specific_instance_multi_fragment_split() -> None:
+    cap_span = CaptionItem(
+        caption_id="cap_span",
+        text="hello world",
+        anchor=ContentAnchor(
+            anchor_id="anc_cap_span",
+            transcript_version=1,
+            word_ids=["w1", "w3"],
+            original_word_outcomes={"w1": "PRESERVED", "w3": "PRESERVED"},
+            original_word_lineage={"w1": ["w1"], "w3": ["w3"]},
+            occurrence_scope="SPECIFIC_INSTANCE",
+            target_segment_instance_id="seg_1",
+            fallback_src_frames=FrameInterval(start_frame=10, end_frame=90),
+            status="BOUND",
+        ),
+        min_duration_frames=5,
+    )
+    st = _base_state(captions=[cap_span])
+
+    # Cutting [30, 60) bisects cap_span across seg_1.p0 and seg_1.p1 -> rejected at validation
+    op_cut = _op(
+        "op_cut_bisect",
+        OpType.CUT_RANGE,
+        {
+            "target_slices": [
+                {"segment_instance_id": "seg_1", "src_frames": {"start_frame": 30, "end_frame": 60}}
+            ],
+            "snap_to_silence": False,
+        },
+    )
+    res_cut = validate_operation(op_cut, st)
+    assert res_cut.valid is False
+    assert res_cut.errors[0].code == ErrorCode.IMPOSSIBLE_OPERATION
+    assert res_cut.errors[0].details["reason"] == (
+        "specific_instance_anchor_split_across_multiple_fragments"
+    )
+    assert res_cut.errors[0].details["matching_fragment_ids"] == ["seg_1.p0", "seg_1.p1"]
+
+    # Partial reorder moving [60, 100) also bisects cap_span -> rejected at validation
+    op_reord = _op(
+        "op_reord_bisect",
+        OpType.REORDER_SEGMENTS,
+        {
+            "move_slices": [
+                {
+                    "segment_instance_id": "seg_1",
+                    "src_frames": {"start_frame": 60, "end_frame": 100},
+                }
+            ],
+            "insert_before_instance_id": "seg_2",
+        },
+    )
+    res_reord = validate_operation(op_reord, st)
+    assert res_reord.valid is False
+    assert res_reord.errors[0].code == ErrorCode.IMPOSSIBLE_OPERATION
