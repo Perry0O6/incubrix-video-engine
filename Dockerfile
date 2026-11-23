@@ -55,9 +55,6 @@ USER appuser
 # Expose default HTTP port
 EXPOSE 8000
 
-# Declare persistent storage volume
-VOLUME ["/data/incubrix"]
-
 # Container healthcheck using liveness probe with dynamic PORT fallback
 HEALTHCHECK --interval=10s --timeout=5s --start-period=5s --retries=3 \
     CMD sh -c "curl -f http://localhost:\${PORT:-\${INCUBRIX_PORT:-8000}}/api/v1/health || exit 1"
