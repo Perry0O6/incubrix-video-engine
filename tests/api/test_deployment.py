@@ -82,3 +82,38 @@ def test_openapi_endpoints_availability(tmp_path: Path) -> None:
         assert r_def.status_code == 200
         spec_def = r_def.json()
         assert spec_def["openapi"] == spec_v1["openapi"]
+
+def test_root_discovery_endpoint(tmp_path: Path) -> None:
+    """Verify root / returns HTTP 200 with service discovery metadata reflecting configured environment."""
+    for env in ("production", "development", "test"):
+        settings = APISettings(
+            environment=env,  # type: ignore[arg-type]
+            storage_dir=tmp_path / f"storage_{env}",
+        )
+        app = create_app(settings)
+        with TestClient(app) as client:
+            resp = client.get("/")
+            assert resp.status_code == 200
+            assert resp.headers["content-type"].startswith("application/json")
+            data = resp.json()
+            assert data["service"] == "incubrix-video-engine"
+            assert data["status"] == "ok"
+            assert data["environment"] == env
+            assert data["documentation"] == "/docs"
+            assert data["openapi"] == "/openapi.json"
+            assert data["health"] == "/api/v1/health"
+            assert data["readiness"] == "/api/v1/ready"
+
+    # Also verify default entrypoint application instance
+    with TestClient(main_app) as client:
+        resp = client.get("/")
+        assert resp.status_code == 200
+        assert resp.headers["content-type"].startswith("application/json")
+        data = resp.json()
+        assert data["service"] == "incubrix-video-engine"
+        assert data["status"] == "ok"
+        assert data["environment"] == main_app.state.container.settings.environment
+        assert data["documentation"] == "/docs"
+        assert data["openapi"] == "/openapi.json"
+        assert data["health"] == "/api/v1/health"
+        assert data["readiness"] == "/api/v1/ready"

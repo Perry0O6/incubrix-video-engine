@@ -270,6 +270,21 @@ def create_app(
     app.include_router(jobs_router)
     app.include_router(transcription_router)
 
+    @app.get("/", include_in_schema=False)
+    def _root() -> JSONResponse:
+        """Root service discovery endpoint."""
+        return JSONResponse(
+            {
+                "service": "incubrix-video-engine",
+                "status": "ok",
+                "environment": cfg.environment,
+                "documentation": "/docs",
+                "openapi": "/openapi.json",
+                "health": "/api/v1/health",
+                "readiness": "/api/v1/ready",
+            }
+        )
+
     @app.get("/api/v1/openapi.json", include_in_schema=False)
     def _openapi_v1() -> JSONResponse:
         """Serve OpenAPI 3.1 specification at /api/v1/openapi.json."""
