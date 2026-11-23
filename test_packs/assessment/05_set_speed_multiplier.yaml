@@ -1,0 +1,11 @@
+session_id: session_05_set_speed_multiplier
+description: Double video playback speed and render output
+source:
+  duration_frames: 150
+  fps_num: 30
+steps:
+- instruction: speed up 2x
+  expected_status: applied
+  expected_operations:
+  - SET_SPEED
+  render: true

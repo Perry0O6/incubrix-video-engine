@@ -1,0 +1,9 @@
+session_id: session_15_rejected_invalid_time_range
+description: Out-of-bounds cut interval beyond total video duration is rejected
+source:
+  duration_frames: 150
+  fps_num: 30
+steps:
+- instruction: cut from 20s to 30s
+  expected_status: rejected
+  expected_rejection_code: INVALID_TIME_RANGE

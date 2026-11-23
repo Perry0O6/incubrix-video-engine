@@ -1,0 +1,26 @@
+session_id: session_20_auto_caption
+description: Generate auto-captions from transcribed speech words
+source:
+  duration_frames: 150
+  fps_num: 30
+transcript:
+  version: 1
+  stt_provider: mock
+  words:
+  - word_id: w_001
+    text: welcome
+    start_frame: 0
+    end_frame: 30
+  - word_id: w_002
+    text: to
+    start_frame: 30
+    end_frame: 45
+  - word_id: w_003
+    text: incubrix
+    start_frame: 45
+    end_frame: 90
+steps:
+- instruction: auto caption
+  expected_status: applied
+  expected_operations:
+  - AUTO_CAPTION

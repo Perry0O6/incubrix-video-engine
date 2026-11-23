@@ -1,0 +1,40 @@
+{
+  "timestamp": "2026-11-23T12:05:54Z",
+  "capabilities": {
+    "capability_a": {
+      "name": "Complete Editing Lifecycle",
+      "status": "PASS",
+      "steps_executed": 12,
+      "output_media": "capability_a_rendered_output.mp4",
+      "output_duration_sec": 163.0,
+      "expected_duration_sec": 163.0,
+      "probe_file": "capability_a_ffprobe_probe.json"
+    },
+    "capability_b": {
+      "name": "Non-Destructive Editing",
+      "status": "PASS",
+      "source_sha256": "311feaa487d2cc2b2273dda35228a644543e772fd7e4a57fb80caeb4610e9d59",
+      "source_integrity_verified": true,
+      "proof_file": "sha256_integrity_proof.json"
+    },
+    "capability_c": {
+      "name": "Content-Aware Anchoring",
+      "status": "PASS",
+      "anchored_words": [
+        "welcome",
+        "to",
+        "the",
+        "channel"
+      ],
+      "pres_frame_shift": 900,
+      "proof_file": "capability_c_caption_anchoring.json"
+    },
+    "capability_d": {
+      "name": "Reliable Ambiguity Handling",
+      "status": "PASS",
+      "zero_mutation_verified": true,
+      "clarification_continuation_verified": true,
+      "proof_file": "capability_d_ambiguity_trace.json"
+    }
+  }
+}

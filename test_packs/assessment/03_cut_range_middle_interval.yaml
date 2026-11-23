@@ -1,0 +1,10 @@
+session_id: session_03_cut_range_middle_interval
+description: Cut middle interval from 1s to 2.5s
+source:
+  duration_frames: 150
+  fps_num: 30
+steps:
+- instruction: cut from 1s to 2.5s
+  expected_status: applied
+  expected_operations:
+  - CUT_RANGE

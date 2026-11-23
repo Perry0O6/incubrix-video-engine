@@ -31,6 +31,7 @@ from shared.contracts import (
     ErrorDetail,
     FrameInterval,
     HistoryStore,
+    OccurrenceSlice,
     OperationRecord,
     OpType,
     PositiveRational,
@@ -212,6 +213,168 @@ def _compute_suppressed_ops(
     return suppressed
 
 
+def translate_slices_to_active_segments(
+    slices: Sequence[OccurrenceSlice],
+    state: TimelineState,
+) -> tuple[list[OccurrenceSlice] | None, str | None]:
+    """Translate occurrence slices referencing missing historical segment instances to active segments.
+
+    Invariants:
+    - If a slice's segment_instance_id exists in active projection, retain as-is.
+    - Uses ProjectedSegment.lineage_root_id as authoritative lineage root.
+    - Matches exact half-open source-frame intervals [start, end).
+    - Splits slice across multiple active segments if needed.
+    - Strictly verifies that sum of covered frames equals expected frame count. Never broadens or accepts partial coverage.
+    - Handles duplicates: slices on .dup segments only match .dup segments; non-dup only match non-dup.
+    - Returns (None, error_reason) if coverage is incomplete or ambiguous.
+    """
+    active_by_id = {s.segment_instance_id: s for s in state.projection.segments}
+    translated: list[OccurrenceSlice] = []
+
+    for sl in slices:
+        if sl.segment_instance_id in active_by_id:
+            active_seg = active_by_id[sl.segment_instance_id]
+            if (
+                sl.src_frames.start_frame >= active_seg.src_frames.start_frame
+                and sl.src_frames.end_frame <= active_seg.src_frames.end_frame
+            ):
+                translated.append(sl)
+                continue
+
+        is_dup_target = ".dup" in sl.segment_instance_id
+        root_id = sl.segment_instance_id.split(".")[0]
+        slice_start = sl.src_frames.start_frame
+        slice_end = sl.src_frames.end_frame
+        expected_frames = slice_end - slice_start
+
+        if expected_frames <= 0:
+            return (
+                None,
+                f"Slice {sl.segment_instance_id} has invalid empty interval [{slice_start}, {slice_end}).",
+            )
+
+        matching_segs = [
+            seg
+            for seg in state.projection.segments
+            if seg.lineage_root_id == root_id
+            and (".dup" in seg.segment_instance_id) == is_dup_target
+        ]
+
+        if not matching_segs:
+            return (
+                None,
+                f"No active segments found with lineage root '{root_id}' (dup={is_dup_target}).",
+            )
+
+        covered_frames = 0
+        slice_parts: list[OccurrenceSlice] = []
+        for seg in matching_segs:
+            inter_start = max(slice_start, seg.src_frames.start_frame)
+            inter_end = min(slice_end, seg.src_frames.end_frame)
+            if inter_start < inter_end:
+                sub_slice = OccurrenceSlice(
+                    segment_instance_id=seg.segment_instance_id,
+                    src_frames=FrameInterval(start_frame=inter_start, end_frame=inter_end),
+                )
+                slice_parts.append(sub_slice)
+                covered_frames += inter_end - inter_start
+
+        if covered_frames != expected_frames:
+            return None, (
+                f"Historical slice {sl.segment_instance_id} [{slice_start}, {slice_end}) "
+                f"has incomplete coverage on active timeline (covered {covered_frames}/{expected_frames} frames)."
+            )
+
+        translated.extend(slice_parts)
+
+    return translated, None
+
+
+def translate_op_lineage(
+    op: OperationRecord,
+    state: TimelineState,
+) -> tuple[OperationRecord | None, str | None]:
+    """Translate operation slice references if target segments were modified by suppressed history.
+
+    Returns:
+        (translated_op, None) if cleanly resolved or no translation needed.
+        (None, reason_str) if references cannot be mapped unambiguously.
+    """
+    if op.op_type in (OpType.SET_SPEED, OpType.CUT_RANGE, OpType.KEEP_ONLY_RANGE):
+        slices_raw = op.payload.get("target_slices", [])
+        if not slices_raw:
+            return op, None
+        slices = [
+            s if isinstance(s, OccurrenceSlice) else OccurrenceSlice.model_validate(s)
+            for s in slices_raw
+        ]
+        new_slices, err = translate_slices_to_active_segments(slices, state)
+        if err is not None:
+            return None, err
+        if new_slices is not None and new_slices != slices:
+            new_payload = dict(op.payload)
+            new_payload["target_slices"] = [s.model_dump(mode="json") for s in new_slices]
+            return (
+                OperationRecord(
+                    op_id=op.op_id,
+                    op_type=op.op_type,
+                    depends_on_op_ids=op.depends_on_op_ids,
+                    payload=new_payload,
+                ),
+                None,
+            )
+
+    elif op.op_type == OpType.REORDER_SEGMENTS:
+        slices_raw = op.payload.get("move_slices", [])
+        if not slices_raw:
+            return op, None
+        slices = [
+            s if isinstance(s, OccurrenceSlice) else OccurrenceSlice.model_validate(s)
+            for s in slices_raw
+        ]
+        new_slices, err = translate_slices_to_active_segments(slices, state)
+        if err is not None:
+            return None, err
+        if new_slices is not None and new_slices != slices:
+            new_payload = dict(op.payload)
+            new_payload["move_slices"] = [s.model_dump(mode="json") for s in new_slices]
+            return (
+                OperationRecord(
+                    op_id=op.op_id,
+                    op_type=op.op_type,
+                    depends_on_op_ids=op.depends_on_op_ids,
+                    payload=new_payload,
+                ),
+                None,
+            )
+
+    elif op.op_type == OpType.DUPLICATE_SEGMENT:
+        slices_raw = op.payload.get("source_slices", [])
+        if not slices_raw:
+            return op, None
+        slices = [
+            s if isinstance(s, OccurrenceSlice) else OccurrenceSlice.model_validate(s)
+            for s in slices_raw
+        ]
+        new_slices, err = translate_slices_to_active_segments(slices, state)
+        if err is not None:
+            return None, err
+        if new_slices is not None and new_slices != slices:
+            new_payload = dict(op.payload)
+            new_payload["source_slices"] = [s.model_dump(mode="json") for s in new_slices]
+            return (
+                OperationRecord(
+                    op_id=op.op_id,
+                    op_type=op.op_type,
+                    depends_on_op_ids=op.depends_on_op_ids,
+                    payload=new_payload,
+                ),
+                None,
+            )
+
+    return op, None
+
+
 def replay_history(
     state: TimelineState,
     *,
@@ -284,7 +447,49 @@ def replay_history(
                     )
                     continue
 
-                step = apply_operation(op, replay_state, context=context)
+                translated_op, unmap_reason = translate_op_lineage(op, replay_state)
+                if translated_op is None:
+                    cascade_policy = "WARN_AND_SKIP_DEPENDENTS"
+                    for active_eid in active_event_ids:
+                        a_ev = audit_events.get(active_eid)
+                        if (
+                            a_ev
+                            and a_ev.compensation
+                            and a_ev.compensation.cascade_policy == "REJECT_IF_DEPENDENTS"
+                        ):
+                            cascade_policy = "REJECT_IF_DEPENDENTS"
+                            break
+
+                    if cascade_policy == "REJECT_IF_DEPENDENTS":
+                        return HistoryResult(
+                            ok=False,
+                            state=state,
+                            branch_id=branch.branch_id,
+                            warnings=tuple(warnings),
+                            errors=(
+                                _err(
+                                    ErrorCode.DEPENDENCY_CONFLICT,
+                                    f"Operation '{op.op_id}' could not be safely mapped to active timeline: {unmap_reason}",
+                                    op_id=op.op_id,
+                                ),
+                            ),
+                        )
+                    else:
+                        skipped_ops.add(op.op_id)
+                        warnings.append(
+                            WarningItem(
+                                code="DEPENDENT_OPERATIONS_SKIPPED",
+                                message=(
+                                    f"Skipped operation '{op.op_id}' during replay because "
+                                    f"target source range is missing or incomplete: {unmap_reason}"
+                                ),
+                                target_id=op.op_id,
+                                details={"op_id": op.op_id, "reason": unmap_reason},
+                            )
+                        )
+                        continue
+
+                step = apply_operation(translated_op, replay_state, context=context)
                 warnings.extend(step.warnings)
                 if not step.ok:
                     return HistoryResult(

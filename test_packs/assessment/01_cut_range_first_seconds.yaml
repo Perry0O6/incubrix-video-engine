@@ -1,0 +1,11 @@
+session_id: session_01_cut_range_first_seconds
+description: Cut first 2 seconds from a 5-second video and render the output
+source:
+  duration_frames: 150
+  fps_num: 30
+steps:
+- instruction: cut first 2s
+  expected_status: applied
+  expected_operations:
+  - CUT_RANGE
+  render: true

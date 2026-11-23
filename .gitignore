@@ -12,3 +12,5 @@ build/
 *.egg-info/
 .DS_Store
 .vscode/
+.incubrix_data/
+scratch/

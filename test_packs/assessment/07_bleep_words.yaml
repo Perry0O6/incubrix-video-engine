@@ -1,0 +1,22 @@
+session_id: session_07_bleep_words
+description: Censor specific word with audio bleep tone at 1000 Hz
+source:
+  duration_frames: 150
+  fps_num: 30
+transcript:
+  version: 1
+  stt_provider: mock
+  words:
+  - word_id: w_001
+    text: this
+    start_frame: 0
+    end_frame: 15
+  - word_id: w_002
+    text: secret
+    start_frame: 15
+    end_frame: 35
+steps:
+- instruction: bleep word secret at 1000 hz
+  expected_status: applied
+  expected_operations:
+  - BLEEP_WORDS

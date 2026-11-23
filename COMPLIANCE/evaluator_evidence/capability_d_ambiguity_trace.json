@@ -1,0 +1,18 @@
+{
+  "ambiguous_prompt": "Remove the part about pricing",
+  "clarification_id": "clarify_bf449baaec04",
+  "clarification_question": "Pricing is mentioned 3 times - which one, or all?",
+  "options": [
+    "Occurrence 1 at frame 1950",
+    "Occurrence 2 at frame 4800",
+    "Occurrence 3 at frame 5850",
+    "All occurrences"
+  ],
+  "initial_hash": "ecd96a40f02eb4bda5d03a6eb9734aaad87ecef128da195ecf9d3fbc0aad8f8c",
+  "post_ambiguous_hash": "ecd96a40f02eb4bda5d03a6eb9734aaad87ecef128da195ecf9d3fbc0aad8f8c",
+  "post_invalid_hash": "ecd96a40f02eb4bda5d03a6eb9734aaad87ecef128da195ecf9d3fbc0aad8f8c",
+  "post_resolution_hash": "244e5efa830880052ba2aaa8d5ffe9a2d25154a0eee09144af7f56db9e904e2a",
+  "zero_mutation_verified": true,
+  "resolution_status": "applied",
+  "duration_delta_frames": 60
+}

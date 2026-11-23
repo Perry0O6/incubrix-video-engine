@@ -1,0 +1,16 @@
+session_id: session_09_remove_silences_with_snapshot
+description: Evidence-backed silence interval deletion using verified snapshot
+source:
+  duration_frames: 150
+  fps_num: 30
+snapshot:
+  snapshot_id: snap_silences_01
+  silence_intervals:
+  - start_frame: 30
+    end_frame: 60
+steps:
+- instruction: remove pauses
+  analysis_snapshot_id: snap_silences_01
+  expected_status: applied
+  expected_operations:
+  - REMOVE_SILENCES

@@ -1,0 +1,202 @@
+{
+  "initial_caption": {
+    "caption_id": "cap_3a4814d1ae80",
+    "text": "Welcome!",
+    "anchor": {
+      "anchor_id": "anc_cap_3a4814d1ae80",
+      "transcript_version": 1,
+      "word_ids": [
+        "w_w",
+        "w_t",
+        "w_th",
+        "w_c"
+      ],
+      "original_word_outcomes": {
+        "w_c": "PRESERVED",
+        "w_t": "PRESERVED",
+        "w_th": "PRESERVED",
+        "w_w": "PRESERVED"
+      },
+      "original_word_lineage": {
+        "w_c": [
+          "w_c"
+        ],
+        "w_t": [
+          "w_t"
+        ],
+        "w_th": [
+          "w_th"
+        ],
+        "w_w": [
+          "w_w"
+        ]
+      },
+      "occurrence_scope": "ALL_OCCURRENCES",
+      "target_segment_instance_id": null,
+      "fallback_src_frames": {
+        "start_frame": 1260,
+        "end_frame": 1320
+      },
+      "status": "BOUND"
+    },
+    "style": {
+      "font_family": "DejaVu Sans",
+      "font_size": 42,
+      "color_hex": "#FFFFFF",
+      "bg_color_hex": "#000000",
+      "position": "bottom"
+    },
+    "min_duration_frames": 60,
+    "projected_cues": [
+      {
+        "segment_instance_id": "seg_0001",
+        "pres_frames": {
+          "start_frame": 1260,
+          "end_frame": 1320
+        },
+        "word_ids": [
+          "w_w",
+          "w_t",
+          "w_th",
+          "w_c"
+        ]
+      }
+    ]
+  },
+  "post_cut_caption": {
+    "caption_id": "cap_3a4814d1ae80",
+    "text": "Welcome!",
+    "anchor": {
+      "anchor_id": "anc_cap_3a4814d1ae80",
+      "transcript_version": 1,
+      "word_ids": [
+        "w_w",
+        "w_t",
+        "w_th",
+        "w_c"
+      ],
+      "original_word_outcomes": {
+        "w_c": "PRESERVED",
+        "w_t": "PRESERVED",
+        "w_th": "PRESERVED",
+        "w_w": "PRESERVED"
+      },
+      "original_word_lineage": {
+        "w_c": [
+          "w_c"
+        ],
+        "w_t": [
+          "w_t"
+        ],
+        "w_th": [
+          "w_th"
+        ],
+        "w_w": [
+          "w_w"
+        ]
+      },
+      "occurrence_scope": "ALL_OCCURRENCES",
+      "target_segment_instance_id": null,
+      "fallback_src_frames": {
+        "start_frame": 1260,
+        "end_frame": 1320
+      },
+      "status": "BOUND"
+    },
+    "style": {
+      "font_family": "DejaVu Sans",
+      "font_size": 42,
+      "color_hex": "#FFFFFF",
+      "bg_color_hex": "#000000",
+      "position": "bottom"
+    },
+    "min_duration_frames": 60,
+    "projected_cues": [
+      {
+        "segment_instance_id": "seg_0001.p0",
+        "pres_frames": {
+          "start_frame": 360,
+          "end_frame": 420
+        },
+        "word_ids": [
+          "w_w",
+          "w_t",
+          "w_th",
+          "w_c"
+        ]
+      }
+    ]
+  },
+  "post_speedup_caption": {
+    "caption_id": "cap_3a4814d1ae80",
+    "text": "Welcome!",
+    "anchor": {
+      "anchor_id": "anc_cap_3a4814d1ae80",
+      "transcript_version": 1,
+      "word_ids": [
+        "w_w",
+        "w_t",
+        "w_th",
+        "w_c"
+      ],
+      "original_word_outcomes": {
+        "w_c": "PRESERVED",
+        "w_t": "PRESERVED",
+        "w_th": "PRESERVED",
+        "w_w": "PRESERVED"
+      },
+      "original_word_lineage": {
+        "w_c": [
+          "w_c"
+        ],
+        "w_t": [
+          "w_t"
+        ],
+        "w_th": [
+          "w_th"
+        ],
+        "w_w": [
+          "w_w"
+        ]
+      },
+      "occurrence_scope": "ALL_OCCURRENCES",
+      "target_segment_instance_id": null,
+      "fallback_src_frames": {
+        "start_frame": 1260,
+        "end_frame": 1320
+      },
+      "status": "BOUND"
+    },
+    "style": {
+      "font_family": "DejaVu Sans",
+      "font_size": 42,
+      "color_hex": "#FFFFFF",
+      "bg_color_hex": "#000000",
+      "position": "bottom"
+    },
+    "min_duration_frames": 60,
+    "projected_cues": [
+      {
+        "segment_instance_id": "seg_0001.p0",
+        "pres_frames": {
+          "start_frame": 180,
+          "end_frame": 240
+        },
+        "word_ids": [
+          "w_w",
+          "w_t",
+          "w_th",
+          "w_c"
+        ]
+      }
+    ]
+  },
+  "anchored_word_ids": [
+    "w_w",
+    "w_t",
+    "w_th",
+    "w_c"
+  ],
+  "presentation_shift_frames": 900,
+  "status": "PASS"
+}

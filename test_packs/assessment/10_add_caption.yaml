@@ -1,0 +1,10 @@
+session_id: session_10_add_caption
+description: Add text caption with explicit time interval
+source:
+  duration_frames: 150
+  fps_num: 30
+steps:
+- instruction: add caption 'Welcome to IncuBrix' from 0s to 2s
+  expected_status: applied
+  expected_operations:
+  - ADD_CAPTION

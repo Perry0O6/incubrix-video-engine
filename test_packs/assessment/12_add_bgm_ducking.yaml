@@ -1,0 +1,15 @@
+session_id: session_12_add_bgm_ducking
+description: Attach background music with audio ducking and volume adjustment
+source:
+  duration_frames: 150
+  fps_num: 30
+snapshot:
+  snapshot_id: snap_bgm_01
+  available_bgm_asset_ids:
+  - bgm_track_ambient
+steps:
+- instruction: add bgm bgm_track_ambient
+  analysis_snapshot_id: snap_bgm_01
+  expected_status: applied
+  expected_operations:
+  - ADD_BGM_DUCKING

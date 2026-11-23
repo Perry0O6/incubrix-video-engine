@@ -1,0 +1,10 @@
+session_id: session_02_cut_range_last_seconds
+description: Cut the last 1.5 seconds from a 5-second video
+source:
+  duration_frames: 150
+  fps_num: 30
+steps:
+- instruction: cut last 1.5s
+  expected_status: applied
+  expected_operations:
+  - CUT_RANGE

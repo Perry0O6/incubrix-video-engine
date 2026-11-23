@@ -1,0 +1,14 @@
+session_id: session_18_reorder_segments
+description: Cut middle interval to create multiple segments, then reorder segment 2 before segment 1
+source:
+  duration_frames: 150
+  fps_num: 30
+steps:
+- instruction: cut frames 30 to 60
+  expected_status: applied
+  expected_operations:
+  - CUT_RANGE
+- instruction: move segment 2 before segment 1
+  expected_status: applied
+  expected_operations:
+  - REORDER_SEGMENTS

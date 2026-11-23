@@ -1,0 +1,56 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: incubrix-video-engine:latest
+    container_name: incubrix-video-engine
+    ports:
+      - "8000:8000"
+    environment:
+      - INCUBRIX_ENVIRONMENT=production
+      - INCUBRIX_HOST=0.0.0.0
+      - INCUBRIX_PORT=8000
+      - INCUBRIX_LOG_LEVEL=INFO
+      - INCUBRIX_STORAGE_DIR=/data/incubrix
+      - INCUBRIX_REQUIRE_IDEMPOTENCY_KEY=true
+      - INCUBRIX_STT_PROVIDER=mock
+      - INCUBRIX_S3_ENABLED=false
+      - INCUBRIX_S3_ENDPOINT_URL=http://minio:9000
+      - INCUBRIX_S3_BUCKET_NAME=incubrix-renders
+      - INCUBRIX_S3_ACCESS_KEY_ID=incubrix_minio_admin
+      - INCUBRIX_S3_SECRET_ACCESS_KEY=incubrix_minio_password
+    volumes:
+      - incubrix_data:/data/incubrix
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/api/v1/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+  minio:
+    image: minio/minio:RELEASE.2024-05-10T01-41-38Z
+    container_name: incubrix-minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      - MINIO_ROOT_USER=incubrix_minio_admin
+      - MINIO_ROOT_PASSWORD=incubrix_minio_password
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+volumes:
+  incubrix_data:
+    name: incubrix_data
+  minio_data:
+    name: minio_data

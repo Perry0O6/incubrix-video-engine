@@ -1,0 +1,618 @@
+{
+  "schema_version": "1.1.0",
+  "project_id": "proj_demo_lifecycle",
+  "time_policy": "current",
+  "source": {
+    "media_id": "med_1de03b04a56e8219d7c7692f",
+    "sha256": "a7b3052792f6e36204103ff4d77c419e573457d4aaa5a2bdba151a7dcff01c10",
+    "width": 320,
+    "height": 240,
+    "fps": {
+      "num": 30,
+      "den": 1
+    },
+    "duration_frames": 6300,
+    "sample_rate": 48000,
+    "duration_samples": 10080000,
+    "has_audio": true,
+    "was_vfr": false
+  },
+  "transcript_versions": [
+    {
+      "version": 1,
+      "parent_version": null,
+      "stt_provider": "mock",
+      "words": [
+        {
+          "word_id": "w_w",
+          "text": "welcome",
+          "norm_text": "welcome",
+          "src_frames": {
+            "start_frame": 1260,
+            "end_frame": 1270
+          },
+          "src_samples": null,
+          "speaker_id": "spk_host",
+          "confidence": 0.99,
+          "is_filler_candidate": false,
+          "silence_before_frames": 0,
+          "silence_after_frames": 0
+        },
+        {
+          "word_id": "w_t",
+          "text": "to",
+          "norm_text": "to",
+          "src_frames": {
+            "start_frame": 1270,
+            "end_frame": 1280
+          },
+          "src_samples": null,
+          "speaker_id": "spk_host",
+          "confidence": 0.99,
+          "is_filler_candidate": false,
+          "silence_before_frames": 0,
+          "silence_after_frames": 0
+        },
+        {
+          "word_id": "w_th",
+          "text": "the",
+          "norm_text": "the",
+          "src_frames": {
+            "start_frame": 1280,
+            "end_frame": 1290
+          },
+          "src_samples": null,
+          "speaker_id": "spk_host",
+          "confidence": 0.99,
+          "is_filler_candidate": false,
+          "silence_before_frames": 0,
+          "silence_after_frames": 0
+        },
+        {
+          "word_id": "w_c",
+          "text": "channel",
+          "norm_text": "channel",
+          "src_frames": {
+            "start_frame": 1290,
+            "end_frame": 1320
+          },
+          "src_samples": null,
+          "speaker_id": "spk_host",
+          "confidence": 0.99,
+          "is_filler_candidate": false,
+          "silence_before_frames": 0,
+          "silence_after_frames": 0
+        },
+        {
+          "word_id": "w_p1",
+          "text": "pricing",
+          "norm_text": "pricing",
+          "src_frames": {
+            "start_frame": 1950,
+            "end_frame": 2010
+          },
+          "src_samples": null,
+          "speaker_id": "spk_guest",
+          "confidence": 0.99,
+          "is_filler_candidate": false,
+          "silence_before_frames": 0,
+          "silence_after_frames": 0
+        },
+        {
+          "word_id": "w_p2",
+          "text": "pricing",
+          "norm_text": "pricing",
+          "src_frames": {
+            "start_frame": 4800,
+            "end_frame": 4860
+          },
+          "src_samples": null,
+          "speaker_id": "spk_guest",
+          "confidence": 0.99,
+          "is_filler_candidate": false,
+          "silence_before_frames": 0,
+          "silence_after_frames": 0
+        },
+        {
+          "word_id": "w_p3",
+          "text": "pricing",
+          "norm_text": "pricing",
+          "src_frames": {
+            "start_frame": 5850,
+            "end_frame": 5910
+          },
+          "src_samples": null,
+          "speaker_id": "spk_guest",
+          "confidence": 0.99,
+          "is_filler_candidate": false,
+          "silence_before_frames": 0,
+          "silence_after_frames": 0
+        }
+      ],
+      "speakers": [
+        {
+          "speaker_id": "spk_host",
+          "display_label": "Alice (Host)",
+          "role": "host"
+        },
+        {
+          "speaker_id": "spk_guest",
+          "display_label": "Bob (Guest)",
+          "role": "guest"
+        }
+      ],
+      "correction_entries": []
+    }
+  ],
+  "active_transcript_version": 1,
+  "history": {
+    "audit_events": {
+      "ev_0001": {
+        "event_id": "ev_0001",
+        "parent_event_id": null,
+        "branch_id": "br_main",
+        "event_kind": "EDIT",
+        "instruction_text": "Add a caption 'Welcome!' when I say welcome to the channel",
+        "operations": [
+          {
+            "op_id": "op_add_cap_1dfad7b42349",
+            "op_type": "ADD_CAPTION",
+            "depends_on_op_ids": [],
+            "payload": {
+              "caption_id": "cap_32f962b8b704",
+              "fallback_src_frames": {
+                "end_frame": 1320,
+                "start_frame": 1260
+              },
+              "min_duration_frames": 60,
+              "occurrence_scope": "ALL_OCCURRENCES",
+              "op_type": "ADD_CAPTION",
+              "style": {
+                "bg_color_hex": "#000000",
+                "color_hex": "#FFFFFF",
+                "font_family": "DejaVu Sans",
+                "font_size": 42,
+                "position": "bottom"
+              },
+              "target_segment_instance_id": null,
+              "text": "Welcome!",
+              "transcript_version": 1,
+              "word_ids": [
+                "w_w",
+                "w_t",
+                "w_th",
+                "w_c"
+              ]
+            }
+          }
+        ],
+        "compensation": null,
+        "revocation": null
+      },
+      "ev_0002": {
+        "event_id": "ev_0002",
+        "parent_event_id": "ev_0001",
+        "branch_id": "br_main",
+        "event_kind": "EDIT",
+        "instruction_text": "Cut the first 30 seconds",
+        "operations": [
+          {
+            "op_id": "op_cut_854b5ec3a59e",
+            "op_type": "CUT_RANGE",
+            "depends_on_op_ids": [],
+            "payload": {
+              "op_type": "CUT_RANGE",
+              "snap_to_silence": false,
+              "target_slices": [
+                {
+                  "segment_instance_id": "seg_0001",
+                  "src_frames": {
+                    "end_frame": 900,
+                    "start_frame": 0
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "compensation": null,
+        "revocation": null
+      },
+      "ev_0003": {
+        "event_id": "ev_0003",
+        "parent_event_id": "ev_0002",
+        "branch_id": "br_main",
+        "event_kind": "EDIT",
+        "instruction_text": "Remove the part about pricing",
+        "operations": [
+          {
+            "op_id": "op_cut_topic_dc55408f5542",
+            "op_type": "CUT_RANGE",
+            "depends_on_op_ids": [],
+            "payload": {
+              "op_type": "CUT_RANGE",
+              "snap_to_silence": false,
+              "target_slices": [
+                {
+                  "segment_instance_id": "seg_0001.p0",
+                  "src_frames": {
+                    "end_frame": 4860,
+                    "start_frame": 4800
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "compensation": null,
+        "revocation": null
+      },
+      "ev_0004": {
+        "event_id": "ev_0004",
+        "parent_event_id": "ev_0003",
+        "branch_id": "br_main",
+        "event_kind": "EDIT",
+        "instruction_text": "Speed up from 1:00 to 1:30 by 2x",
+        "operations": [
+          {
+            "op_id": "op_speed_0128e8a1940b",
+            "op_type": "SET_SPEED",
+            "depends_on_op_ids": [],
+            "payload": {
+              "op_type": "SET_SPEED",
+              "speed": {
+                "den": 1,
+                "num": 2
+              },
+              "target_slices": [
+                {
+                  "segment_instance_id": "seg_0001.p0.p0",
+                  "src_frames": {
+                    "end_frame": 3600,
+                    "start_frame": 2700
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "compensation": null,
+        "revocation": null
+      },
+      "ev_0005": {
+        "event_id": "ev_0005",
+        "parent_event_id": "ev_0004",
+        "branch_id": "br_main",
+        "event_kind": "COMPENSATE_EVENT",
+        "instruction_text": "Actually, put the intro back",
+        "operations": [],
+        "compensation": {
+          "compensation_id": "comp_0001",
+          "target_event_id": "ev_0002",
+          "target_op_ids": null,
+          "mode": "SUPPRESS",
+          "cascade_policy": "WARN_AND_SKIP_DEPENDENTS"
+        },
+        "revocation": null
+      },
+      "ev_0006": {
+        "event_id": "ev_0006",
+        "parent_event_id": "ev_0004",
+        "branch_id": "br_0001",
+        "event_kind": "EDIT",
+        "instruction_text": "Make that caption red",
+        "operations": [
+          {
+            "op_id": "op_update_cap_1dfad7b42349",
+            "op_type": "UPDATE_CAPTION",
+            "depends_on_op_ids": [
+              "op_add_cap_1dfad7b42349"
+            ],
+            "payload": {
+              "bg_color_hex": null,
+              "caption_id": "cap_32f962b8b704",
+              "color_hex": "#ff0000",
+              "depends_on_op_ids": [
+                "op_add_cap_1dfad7b42349"
+              ],
+              "font_size": null,
+              "op_type": "UPDATE_CAPTION",
+              "position": null,
+              "text": null
+            }
+          }
+        ],
+        "compensation": null,
+        "revocation": null
+      }
+    },
+    "branches": {
+      "br_0001": {
+        "branch_id": "br_0001",
+        "event_ids": [
+          "ev_0001",
+          "ev_0002",
+          "ev_0003",
+          "ev_0004",
+          "ev_0006"
+        ],
+        "cursor": 4
+      },
+      "br_main": {
+        "branch_id": "br_main",
+        "event_ids": [
+          "ev_0001",
+          "ev_0002",
+          "ev_0003",
+          "ev_0004",
+          "ev_0005"
+        ],
+        "cursor": 3
+      }
+    },
+    "active_branch_id": "br_0001"
+  },
+  "projection": {
+    "duration_frames": 4890,
+    "duration_samples": 7824000,
+    "segments": [
+      {
+        "segment_instance_id": "seg_0001.p0.p0.sp0",
+        "lineage_root_id": "seg_0001",
+        "src_frames": {
+          "start_frame": 900,
+          "end_frame": 2700
+        },
+        "pres_frames": {
+          "start_frame": 0,
+          "end_frame": 1800
+        },
+        "output_frames": 1800,
+        "speed": {
+          "num": 1,
+          "den": 1
+        },
+        "audio_transform": {
+          "sample_rate": 48000,
+          "fps": {
+            "num": 30,
+            "den": 1
+          },
+          "src_samples": {
+            "start_sample": 1440000,
+            "end_sample": 4320000
+          },
+          "pres_samples": {
+            "start_sample": 0,
+            "end_sample": 2880000
+          },
+          "output_samples": 2880000,
+          "speed": {
+            "num": 1,
+            "den": 1
+          },
+          "atempo_stages": [
+            {
+              "num": 1,
+              "den": 1
+            }
+          ],
+          "alignment_policy": "CUMULATIVE_RATIONAL_SAMPLE_TRIM_APAD"
+        },
+        "word_ids": [
+          "w_w",
+          "w_t",
+          "w_th",
+          "w_c",
+          "w_p1"
+        ]
+      },
+      {
+        "segment_instance_id": "seg_0001.p0.p0.sp1",
+        "lineage_root_id": "seg_0001",
+        "src_frames": {
+          "start_frame": 2700,
+          "end_frame": 3600
+        },
+        "pres_frames": {
+          "start_frame": 1800,
+          "end_frame": 2250
+        },
+        "output_frames": 450,
+        "speed": {
+          "num": 2,
+          "den": 1
+        },
+        "audio_transform": {
+          "sample_rate": 48000,
+          "fps": {
+            "num": 30,
+            "den": 1
+          },
+          "src_samples": {
+            "start_sample": 4320000,
+            "end_sample": 5760000
+          },
+          "pres_samples": {
+            "start_sample": 2880000,
+            "end_sample": 3600000
+          },
+          "output_samples": 720000,
+          "speed": {
+            "num": 2,
+            "den": 1
+          },
+          "atempo_stages": [
+            {
+              "num": 2,
+              "den": 1
+            }
+          ],
+          "alignment_policy": "CUMULATIVE_RATIONAL_SAMPLE_TRIM_APAD"
+        },
+        "word_ids": []
+      },
+      {
+        "segment_instance_id": "seg_0001.p0.p0.sp2",
+        "lineage_root_id": "seg_0001",
+        "src_frames": {
+          "start_frame": 3600,
+          "end_frame": 4800
+        },
+        "pres_frames": {
+          "start_frame": 2250,
+          "end_frame": 3450
+        },
+        "output_frames": 1200,
+        "speed": {
+          "num": 1,
+          "den": 1
+        },
+        "audio_transform": {
+          "sample_rate": 48000,
+          "fps": {
+            "num": 30,
+            "den": 1
+          },
+          "src_samples": {
+            "start_sample": 5760000,
+            "end_sample": 7680000
+          },
+          "pres_samples": {
+            "start_sample": 3600000,
+            "end_sample": 5520000
+          },
+          "output_samples": 1920000,
+          "speed": {
+            "num": 1,
+            "den": 1
+          },
+          "atempo_stages": [
+            {
+              "num": 1,
+              "den": 1
+            }
+          ],
+          "alignment_policy": "CUMULATIVE_RATIONAL_SAMPLE_TRIM_APAD"
+        },
+        "word_ids": []
+      },
+      {
+        "segment_instance_id": "seg_0001.p0.p1",
+        "lineage_root_id": "seg_0001",
+        "src_frames": {
+          "start_frame": 4860,
+          "end_frame": 6300
+        },
+        "pres_frames": {
+          "start_frame": 3450,
+          "end_frame": 4890
+        },
+        "output_frames": 1440,
+        "speed": {
+          "num": 1,
+          "den": 1
+        },
+        "audio_transform": {
+          "sample_rate": 48000,
+          "fps": {
+            "num": 30,
+            "den": 1
+          },
+          "src_samples": {
+            "start_sample": 7776000,
+            "end_sample": 10080000
+          },
+          "pres_samples": {
+            "start_sample": 5520000,
+            "end_sample": 7824000
+          },
+          "output_samples": 2304000,
+          "speed": {
+            "num": 1,
+            "den": 1
+          },
+          "atempo_stages": [
+            {
+              "num": 1,
+              "den": 1
+            }
+          ],
+          "alignment_policy": "CUMULATIVE_RATIONAL_SAMPLE_TRIM_APAD"
+        },
+        "word_ids": [
+          "w_p3"
+        ]
+      }
+    ],
+    "captions": [
+      {
+        "caption_id": "cap_32f962b8b704",
+        "text": "Welcome!",
+        "anchor": {
+          "anchor_id": "anc_cap_32f962b8b704",
+          "transcript_version": 1,
+          "word_ids": [
+            "w_w",
+            "w_t",
+            "w_th",
+            "w_c"
+          ],
+          "original_word_outcomes": {
+            "w_c": "PRESERVED",
+            "w_t": "PRESERVED",
+            "w_th": "PRESERVED",
+            "w_w": "PRESERVED"
+          },
+          "original_word_lineage": {
+            "w_c": [
+              "w_c"
+            ],
+            "w_t": [
+              "w_t"
+            ],
+            "w_th": [
+              "w_th"
+            ],
+            "w_w": [
+              "w_w"
+            ]
+          },
+          "occurrence_scope": "ALL_OCCURRENCES",
+          "target_segment_instance_id": null,
+          "fallback_src_frames": {
+            "start_frame": 1260,
+            "end_frame": 1320
+          },
+          "status": "BOUND"
+        },
+        "style": {
+          "font_family": "DejaVu Sans",
+          "font_size": 42,
+          "color_hex": "#ff0000",
+          "bg_color_hex": "#000000",
+          "position": "bottom"
+        },
+        "min_duration_frames": 60,
+        "projected_cues": [
+          {
+            "segment_instance_id": "seg_0001.p0.p0.sp0",
+            "pres_frames": {
+              "start_frame": 360,
+              "end_frame": 420
+            },
+            "word_ids": [
+              "w_w",
+              "w_t",
+              "w_th",
+              "w_c"
+            ]
+          }
+        ]
+      }
+    ],
+    "audio_effects": [],
+    "music_tracks": []
+  },
+  "timeline_hash": "dcfd6e663a384652cb010e5fa082acd8ffa2fcffe02397837cd4a4a2b399c097"
+}

@@ -1,0 +1,10 @@
+session_id: session_19_duplicate_segment
+description: Duplicate first segment to double timeline duration from 5s to 10s
+source:
+  duration_frames: 150
+  fps_num: 30
+steps:
+- instruction: duplicate segment 1
+  expected_status: applied
+  expected_operations:
+  - DUPLICATE_SEGMENT

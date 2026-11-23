@@ -1,0 +1,180 @@
+{
+  "schema_version": "1.1.0",
+  "project_id": "proj_demo_b",
+  "time_policy": "current",
+  "source": {
+    "media_id": "med_fac102e9e879bd9af39171cd",
+    "sha256": "311feaa487d2cc2b2273dda35228a644543e772fd7e4a57fb80caeb4610e9d59",
+    "width": 320,
+    "height": 240,
+    "fps": {
+      "num": 30,
+      "den": 1
+    },
+    "duration_frames": 2100,
+    "sample_rate": 48000,
+    "duration_samples": 3360000,
+    "has_audio": true,
+    "was_vfr": false
+  },
+  "transcript_versions": [
+    {
+      "version": 1,
+      "parent_version": null,
+      "stt_provider": "mock",
+      "words": [
+        {
+          "word_id": "w1",
+          "text": "welcome",
+          "norm_text": "welcome",
+          "src_frames": {
+            "start_frame": 300,
+            "end_frame": 330
+          },
+          "src_samples": null,
+          "speaker_id": null,
+          "confidence": 0.99,
+          "is_filler_candidate": false,
+          "silence_before_frames": 0,
+          "silence_after_frames": 0
+        }
+      ],
+      "speakers": [],
+      "correction_entries": []
+    }
+  ],
+  "active_transcript_version": 1,
+  "history": {
+    "audit_events": {
+      "ev_0001": {
+        "event_id": "ev_0001",
+        "parent_event_id": null,
+        "branch_id": "br_main",
+        "event_kind": "EDIT",
+        "instruction_text": "Cut the first 10 seconds",
+        "operations": [
+          {
+            "op_id": "op_cut_6fde5150a8ab",
+            "op_type": "CUT_RANGE",
+            "depends_on_op_ids": [],
+            "payload": {
+              "op_type": "CUT_RANGE",
+              "snap_to_silence": false,
+              "target_slices": [
+                {
+                  "segment_instance_id": "seg_0001",
+                  "src_frames": {
+                    "end_frame": 300,
+                    "start_frame": 0
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "compensation": null,
+        "revocation": null
+      },
+      "ev_0002": {
+        "event_id": "ev_0002",
+        "parent_event_id": "ev_0001",
+        "branch_id": "br_main",
+        "event_kind": "EDIT",
+        "instruction_text": "Speed up 2x",
+        "operations": [
+          {
+            "op_id": "op_speed_eb1179d5b65f",
+            "op_type": "SET_SPEED",
+            "depends_on_op_ids": [],
+            "payload": {
+              "op_type": "SET_SPEED",
+              "speed": {
+                "den": 1,
+                "num": 2
+              },
+              "target_slices": [
+                {
+                  "segment_instance_id": "seg_0001.p0",
+                  "src_frames": {
+                    "end_frame": 2100,
+                    "start_frame": 300
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "compensation": null,
+        "revocation": null
+      }
+    },
+    "branches": {
+      "br_main": {
+        "branch_id": "br_main",
+        "event_ids": [
+          "ev_0001",
+          "ev_0002"
+        ],
+        "cursor": 0
+      }
+    },
+    "active_branch_id": "br_main"
+  },
+  "projection": {
+    "duration_frames": 1800,
+    "duration_samples": 2880000,
+    "segments": [
+      {
+        "segment_instance_id": "seg_0001.p0",
+        "lineage_root_id": "seg_0001",
+        "src_frames": {
+          "start_frame": 300,
+          "end_frame": 2100
+        },
+        "pres_frames": {
+          "start_frame": 0,
+          "end_frame": 1800
+        },
+        "output_frames": 1800,
+        "speed": {
+          "num": 1,
+          "den": 1
+        },
+        "audio_transform": {
+          "sample_rate": 48000,
+          "fps": {
+            "num": 30,
+            "den": 1
+          },
+          "src_samples": {
+            "start_sample": 480000,
+            "end_sample": 3360000
+          },
+          "pres_samples": {
+            "start_sample": 0,
+            "end_sample": 2880000
+          },
+          "output_samples": 2880000,
+          "speed": {
+            "num": 1,
+            "den": 1
+          },
+          "atempo_stages": [
+            {
+              "num": 1,
+              "den": 1
+            }
+          ],
+          "alignment_policy": "CUMULATIVE_RATIONAL_SAMPLE_TRIM_APAD"
+        },
+        "word_ids": [
+          "w1"
+        ]
+      }
+    ],
+    "captions": [],
+    "audio_effects": [],
+    "music_tracks": []
+  },
+  "timeline_hash": "721fb0c4983cc30e55cfdc422d01dff0a203e71df30ffeeb6c49e7155b84f7e5"
+}

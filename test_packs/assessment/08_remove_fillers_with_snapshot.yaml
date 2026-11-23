@@ -1,0 +1,31 @@
+session_id: session_08_remove_fillers_with_snapshot
+description: Evidence-backed filler word removal using verified analysis snapshot
+source:
+  duration_frames: 150
+  fps_num: 30
+transcript:
+  version: 1
+  stt_provider: mock
+  words:
+  - word_id: w_001
+    text: start
+    start_frame: 0
+    end_frame: 20
+  - word_id: w_002
+    text: um
+    start_frame: 20
+    end_frame: 40
+  - word_id: w_003
+    text: finish
+    start_frame: 40
+    end_frame: 60
+snapshot:
+  snapshot_id: snap_fillers_01
+  filler_word_ids:
+  - w_002
+steps:
+- instruction: remove fillers
+  analysis_snapshot_id: snap_fillers_01
+  expected_status: applied
+  expected_operations:
+  - REMOVE_FILLERS

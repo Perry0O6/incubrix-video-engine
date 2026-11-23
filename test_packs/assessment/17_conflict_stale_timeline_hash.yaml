@@ -1,0 +1,10 @@
+session_id: session_17_conflict_stale_timeline_hash
+description: Operation submitted with mismatched expected_timeline_hash returns HTTP
+  409 conflict
+source:
+  duration_frames: 150
+  fps_num: 30
+steps:
+- instruction: cut first 1s
+  expected_timeline_hash: '0000000000000000000000000000000000000000000000000000000000000000'
+  expected_status: '409'

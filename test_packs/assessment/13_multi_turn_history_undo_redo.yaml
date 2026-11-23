@@ -1,0 +1,22 @@
+session_id: session_13_multi_turn_history_undo_redo
+description: Multi-turn editing sequence with undo and redo history branch navigation
+source:
+  duration_frames: 150
+  fps_num: 30
+steps:
+- instruction: cut first 1s
+  expected_status: applied
+  expected_operations:
+  - CUT_RANGE
+- instruction: speed up 1.5x
+  expected_status: applied
+  expected_operations:
+  - SET_SPEED
+- instruction: undo
+  expected_status: applied
+  expected_operations:
+  - UNDO
+- instruction: redo
+  expected_status: applied
+  expected_operations:
+  - REDO

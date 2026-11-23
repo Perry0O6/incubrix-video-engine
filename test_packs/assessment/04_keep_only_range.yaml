@@ -1,0 +1,10 @@
+session_id: session_04_keep_only_range
+description: Keep only presentation interval between 1s and 3s
+source:
+  duration_frames: 150
+  fps_num: 30
+steps:
+- instruction: keep only 1s to 3s
+  expected_status: applied
+  expected_operations:
+  - KEEP_ONLY_RANGE

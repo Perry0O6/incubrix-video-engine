@@ -1,0 +1,4092 @@
+openapi: 3.1.0
+info:
+  title: IncuBrix Video Engine API
+  description: Deterministic, content-anchored prompt-based video editing engine API
+    (M7/M8.0/M8.1). LLM orchestration (M8.2+) and distributed async workflow execution
+    (M9) are explicitly deferred.
+  version: 0.1.0
+paths:
+  /api/v1/health:
+    get:
+      tags:
+      - health
+      summary: Process liveness probe
+      description: Report process liveness without touching external dependencies.
+      operationId: health_api_v1_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+  /api/v1/ready:
+    get:
+      tags:
+      - health
+      summary: Dependency-verified readiness probe
+      description: Verify storage writability and FFmpeg/FFprobe binary availability
+        before reporting ready.
+      operationId: readiness_api_v1_ready_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessResponse'
+        '503':
+          description: Dependency check failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessResponse'
+  /api/v1/media/intake:
+    post:
+      tags:
+      - media
+      summary: Upload, inspect, optionally normalize (VFR->CFR), and register source
+        media
+      description: Stream upload to bounded temp storage, inspect, normalize if VFR,
+        and create project.
+      operationId: intake_media_api_v1_media_intake_post
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Body_intake_media_api_v1_media_intake_post'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaIntakeResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        '408':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Request Timeout
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Conflict
+        '413':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Request Entity Too Large
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unprocessable Entity
+  /api/v1/projects:
+    post:
+      tags:
+      - projects
+      summary: Create a deterministic timeline project/session
+      description: Create a new project initialized to its untouched M3C.2 genesis
+        timeline state.
+      operationId: create_project_api_v1_projects_post
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProjectRequest'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectSummaryResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Conflict
+        '413':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Request Entity Too Large
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unprocessable Entity
+  /api/v1/projects/{project_id}:
+    get:
+      tags:
+      - projects
+      summary: Retrieve project/session summary
+      description: Return canonical summary metadata for an existing project.
+      operationId: get_project_api_v1_projects__project_id__get
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Project Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectSummaryResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/projects/{project_id}/instruction:
+    post:
+      tags:
+      - projects
+      summary: Execute natural-language video editing instruction
+      description: Parse and execute a deterministic natural-language video editing
+        instruction.
+      operationId: execute_instruction_api_v1_projects__project_id__instruction_post
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Project Id
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExecuteInstructionRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstructionResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Conflict
+        '413':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Request Entity Too Large
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unprocessable Entity
+  /api/v1/projects/{project_id}/analysis:
+    post:
+      tags:
+      - analysis
+      summary: Register immutable analysis evidence snapshot
+      description: Register and persist an immutable analysis evidence snapshot for
+        a project.
+      operationId: create_analysis_snapshot_api_v1_projects__project_id__analysis_post
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Project Id
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAnalysisSnapshotRequest'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisSnapshotResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Conflict
+        '413':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Request Entity Too Large
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unprocessable Entity
+    get:
+      tags:
+      - analysis
+      summary: List analysis evidence snapshots
+      description: Return all registered analysis snapshots for `project_id`.
+      operationId: list_analysis_snapshots_api_v1_projects__project_id__analysis_get
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Project Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisSnapshotListResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/projects/{project_id}/analysis/{snapshot_id}:
+    get:
+      tags:
+      - analysis
+      summary: Retrieve an analysis evidence snapshot
+      description: Return verified analysis snapshot by `snapshot_id`.
+      operationId: get_analysis_snapshot_api_v1_projects__project_id__analysis__snapshot_id__get
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Project Id
+      - name: snapshot_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Snapshot Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisSnapshotResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Found
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Internal Server Error
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/projects/{project_id}/timeline:
+    get:
+      tags:
+      - timeline
+      summary: Retrieve current canonical timeline state
+      description: Return the complete canonical `TimelineState` for `project_id`.
+      operationId: get_timeline_api_v1_projects__project_id__timeline_get
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Project Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimelineState'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/projects/{project_id}/timeline/history:
+    get:
+      tags:
+      - timeline
+      summary: Retrieve append-only timeline history and branch cursors
+      description: Return branch records and immutable audit events for `project_id`.
+      operationId: get_timeline_history_api_v1_projects__project_id__timeline_history_get
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Project Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimelineHistoryResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/projects/{project_id}/timeline/operations:
+    post:
+      tags:
+      - timeline
+      summary: Submit deterministic timeline edit operations
+      description: Validate, apply, and record operations via the M3B/M3C.1/M3C.2
+        timeline engine.
+      operationId: submit_operations_api_v1_projects__project_id__timeline_operations_post
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Project Id
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitOperationsRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmitOperationsResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Conflict
+        '413':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Request Entity Too Large
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unprocessable Entity
+  /api/v1/projects/{project_id}/timeline/undo:
+    post:
+      tags:
+      - timeline
+      summary: Undo recent timeline edits on the active branch
+      description: Move the active branch cursor backward via `timeline.history.undo()`.
+      operationId: undo_timeline_api_v1_projects__project_id__timeline_undo_post
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Project Id
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UndoRedoRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmitOperationsResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unprocessable Entity
+  /api/v1/projects/{project_id}/timeline/redo:
+    post:
+      tags:
+      - timeline
+      summary: Redo undone timeline edits on the active branch
+      description: Move the active branch cursor forward via `timeline.history.redo()`.
+      operationId: redo_timeline_api_v1_projects__project_id__timeline_redo_post
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Project Id
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UndoRedoRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmitOperationsResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unprocessable Entity
+  /api/v1/projects/{project_id}/timeline/restore:
+    post:
+      tags:
+      - timeline
+      summary: Restore timeline state to a prior historical event
+      description: Restore timeline state to `target_event_id` via `timeline.history.restore_to_event()`.
+      operationId: restore_timeline_api_v1_projects__project_id__timeline_restore_post
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Project Id
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RestoreEventRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmitOperationsResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unprocessable Entity
+  /api/v1/projects/{project_id}/renders:
+    post:
+      tags:
+      - renders
+      summary: Execute a synchronous M5/M6 render (async execution deferred to M9)
+      description: Execute a real synchronous M5 render + M6 verified manifest, or
+        reject M9 async mode.
+      operationId: submit_render_api_v1_projects__project_id__renders_post
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Project Id
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitRenderRequest'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderSubmissionResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Conflict
+        '413':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Request Entity Too Large
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unprocessable Entity
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Internal Server Error
+        '501':
+          description: Async execution deferred to M9
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/jobs/{job_id}:
+    get:
+      tags:
+      - jobs
+      summary: Retrieve asynchronous background job status (top-level alias)
+      description: Return the persisted `JobStatusResponse` for `job_id` across projects.
+      operationId: get_job_by_id_api_v1_jobs__job_id__get
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobStatusResponse'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/projects/{project_id}/renders/{job_id}:
+    get:
+      tags:
+      - renders
+      summary: Retrieve render job status
+      description: Return the persisted `JobStatusResponse` for `job_id`.
+      operationId: get_render_job_api_v1_projects__project_id__renders__job_id__get
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Project Id
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobStatusResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/projects/{project_id}/renders/{job_id}/manifest:
+    get:
+      tags:
+      - renders
+      summary: Retrieve verified M6 output manifest
+      description: Return the verified M6 `VerifiedRenderManifest` for a succeeded
+        render job.
+      operationId: get_render_manifest_api_v1_projects__project_id__renders__job_id__manifest_get
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Project Id
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerifiedRenderManifest'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/projects/{project_id}/renders/{job_id}/artifact:
+    get:
+      tags:
+      - renders
+      summary: Retrieve sanitized rendered artifact metadata
+      description: Return rendered media metadata and digests without exposing server
+        filesystem paths.
+      operationId: get_render_artifact_metadata_api_v1_projects__project_id__renders__job_id__artifact_get
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Project Id
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderArtifactMetadataResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/projects/{project_id}/renders/{job_id}/download:
+    get:
+      tags:
+      - renders
+      summary: Download completed MP4 render output
+      description: Download the completed rendered MP4 video artifact for `job_id`.
+      operationId: download_render_output_api_v1_projects__project_id__renders__job_id__download_get
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Project Id
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Job Id
+      responses:
+        '200':
+          description: Download rendered MP4 video artifact
+          content:
+            video/mp4: {}
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Conflict
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/projects/{project_id}/transcript:
+    post:
+      tags:
+      - transcription
+      summary: Transcribe registered project media and persist initial TranscriptVersion
+        1
+      description: Sync def route (threadpool-executed) delegating to `TranscriptionService`.
+      operationId: transcribe_project_media_api_v1_projects__project_id__transcript_post
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Project Id
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TranscribeMediaRequest'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TranscriptResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Bad Request
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Unprocessable Entity
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Too Many Requests
+        '501':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Not Implemented
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Service Unavailable
+        '504':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: Gateway Timeout
+components:
+  schemas:
+    AddBgmDuckingOp:
+      properties:
+        op_type:
+          type: string
+          const: ADD_BGM_DUCKING
+          title: Op Type
+          default: ADD_BGM_DUCKING
+        track_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Track Id
+        bgm_asset_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Bgm Asset Id
+        volume_db:
+          type: number
+          maximum: 0.0
+          minimum: -60.0
+          title: Volume Db
+          default: -18.0
+        duck_db:
+          type: number
+          maximum: 0.0
+          minimum: -60.0
+          title: Duck Db
+          default: -12.0
+        attack_samples:
+          type: integer
+          minimum: 0.0
+          title: Attack Samples
+          default: 2400
+        release_samples:
+          type: integer
+          minimum: 0.0
+          title: Release Samples
+          default: 14400
+      additionalProperties: false
+      type: object
+      required:
+      - track_id
+      - bgm_asset_id
+      title: AddBgmDuckingOp
+    AddCaptionOp:
+      properties:
+        op_type:
+          type: string
+          const: ADD_CAPTION
+          title: Op Type
+          default: ADD_CAPTION
+        caption_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Caption Id
+        text:
+          type: string
+          minLength: 1
+          title: Text
+        word_ids:
+          items:
+            type: string
+          type: array
+          title: Word Ids
+        transcript_version:
+          type: integer
+          minimum: 1.0
+          title: Transcript Version
+        occurrence_scope:
+          type: string
+          enum:
+          - ALL_OCCURRENCES
+          - SPECIFIC_INSTANCE
+          title: Occurrence Scope
+          default: ALL_OCCURRENCES
+        target_segment_instance_id:
+          anyOf:
+          - type: string
+            pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          - type: 'null'
+          title: Target Segment Instance Id
+        fallback_src_frames:
+          $ref: '#/components/schemas/FrameInterval'
+        style:
+          $ref: '#/components/schemas/CaptionStyle'
+        min_duration_frames:
+          type: integer
+          minimum: 1.0
+          title: Min Duration Frames
+      additionalProperties: false
+      type: object
+      required:
+      - caption_id
+      - text
+      - transcript_version
+      - fallback_src_frames
+      - min_duration_frames
+      title: AddCaptionOp
+    AnalysisSnapshotListResponse:
+      properties:
+        project_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Project Id
+        snapshots:
+          items:
+            $ref: '#/components/schemas/AnalysisSnapshotResponse'
+          type: array
+          title: Snapshots
+      additionalProperties: false
+      type: object
+      required:
+      - project_id
+      title: AnalysisSnapshotListResponse
+      description: Container response listing all analysis evidence snapshots for
+        a project.
+    AnalysisSnapshotResponse:
+      properties:
+        snapshot_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Snapshot Id
+        project_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Project Id
+        transcript_version:
+          anyOf:
+          - type: integer
+            minimum: 1.0
+          - type: 'null'
+          title: Transcript Version
+        silence_intervals:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/FrameInterval'
+            type: array
+          - type: 'null'
+          title: Silence Intervals
+        filler_word_ids:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Filler Word Ids
+        filler_word_ids_by_version:
+          anyOf:
+          - additionalProperties:
+              items:
+                type: string
+              type: array
+            type: object
+          - type: 'null'
+          title: Filler Word Ids By Version
+        available_bgm_asset_ids:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Available Bgm Asset Ids
+        evidence_hash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+          title: Evidence Hash
+      additionalProperties: false
+      type: object
+      required:
+      - snapshot_id
+      - project_id
+      - evidence_hash
+      title: AnalysisSnapshotResponse
+      description: Immutable, versioned analysis evidence snapshot response.
+    AudioEffectItem:
+      properties:
+        effect_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Effect Id
+        effect_kind:
+          type: string
+          enum:
+          - MUTE
+          - BLEEP
+          title: Effect Kind
+        anchor:
+          $ref: '#/components/schemas/ContentAnchor'
+        freq_hz:
+          anyOf:
+          - type: integer
+            maximum: 4000.0
+            minimum: 200.0
+          - type: 'null'
+          title: Freq Hz
+        projected_sample_ranges:
+          items:
+            $ref: '#/components/schemas/SampleInterval'
+          type: array
+          title: Projected Sample Ranges
+      additionalProperties: false
+      type: object
+      required:
+      - effect_id
+      - effect_kind
+      - anchor
+      title: AudioEffectItem
+      description: Content-anchored mute or bleep audio effect.
+    AudioSegmentTransform:
+      properties:
+        sample_rate:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Sample Rate
+          default: 48000
+        fps:
+          $ref: '#/components/schemas/PositiveRational'
+        src_samples:
+          $ref: '#/components/schemas/SampleInterval'
+        pres_samples:
+          $ref: '#/components/schemas/SampleInterval'
+        output_samples:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Output Samples
+        speed:
+          $ref: '#/components/schemas/PositiveRational'
+        atempo_stages:
+          items:
+            $ref: '#/components/schemas/PositiveRational'
+          type: array
+          minItems: 1
+          title: Atempo Stages
+        alignment_policy:
+          type: string
+          const: CUMULATIVE_RATIONAL_SAMPLE_TRIM_APAD
+          title: Alignment Policy
+          default: CUMULATIVE_RATIONAL_SAMPLE_TRIM_APAD
+      additionalProperties: false
+      type: object
+      required:
+      - fps
+      - src_samples
+      - pres_samples
+      - output_samples
+      - speed
+      - atempo_stages
+      title: AudioSegmentTransform
+      description: Exact audio source extraction and speed-transformation contract
+        per projected segment.
+    AuditEvent:
+      properties:
+        event_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Event Id
+        parent_event_id:
+          anyOf:
+          - type: string
+            pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          - type: 'null'
+          title: Parent Event Id
+        branch_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Branch Id
+        event_kind:
+          type: string
+          enum:
+          - EDIT
+          - COMPENSATE_EVENT
+          - REVOKE_COMPENSATION
+          title: Event Kind
+        instruction_text:
+          type: string
+          minLength: 1
+          title: Instruction Text
+        operations:
+          items:
+            $ref: '#/components/schemas/OperationRecord'
+          type: array
+          title: Operations
+        compensation:
+          anyOf:
+          - $ref: '#/components/schemas/CompensateEventRecord'
+          - type: 'null'
+        revocation:
+          anyOf:
+          - $ref: '#/components/schemas/RevokeCompensationRecord'
+          - type: 'null'
+      additionalProperties: false
+      type: object
+      required:
+      - event_id
+      - branch_id
+      - event_kind
+      - instruction_text
+      title: AuditEvent
+      description: Immutable append-only event record in the timeline audit log.
+    AutoCaptionOp:
+      properties:
+        op_type:
+          type: string
+          const: AUTO_CAPTION
+          title: Op Type
+          default: AUTO_CAPTION
+        transcript_version:
+          type: integer
+          minimum: 1.0
+          title: Transcript Version
+        max_words_per_cue:
+          type: integer
+          maximum: 20.0
+          minimum: 1.0
+          title: Max Words Per Cue
+          default: 6
+        style:
+          $ref: '#/components/schemas/CaptionStyle'
+        min_duration_frames:
+          type: integer
+          minimum: 1.0
+          title: Min Duration Frames
+      additionalProperties: false
+      type: object
+      required:
+      - transcript_version
+      - min_duration_frames
+      title: AutoCaptionOp
+    BleepWordsOp:
+      properties:
+        op_type:
+          type: string
+          const: BLEEP_WORDS
+          title: Op Type
+          default: BLEEP_WORDS
+        effect_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Effect Id
+        word_ids:
+          items:
+            type: string
+          type: array
+          minItems: 1
+          title: Word Ids
+        transcript_version:
+          type: integer
+          minimum: 1.0
+          title: Transcript Version
+        occurrence_scope:
+          type: string
+          enum:
+          - ALL_OCCURRENCES
+          - SPECIFIC_INSTANCE
+          title: Occurrence Scope
+          default: ALL_OCCURRENCES
+        target_segment_instance_id:
+          anyOf:
+          - type: string
+            pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          - type: 'null'
+          title: Target Segment Instance Id
+        fallback_src_frames:
+          $ref: '#/components/schemas/FrameInterval'
+        freq_hz:
+          type: integer
+          maximum: 4000.0
+          minimum: 200.0
+          title: Freq Hz
+          default: 1000
+      additionalProperties: false
+      type: object
+      required:
+      - effect_id
+      - word_ids
+      - transcript_version
+      - fallback_src_frames
+      title: BleepWordsOp
+    Body_intake_media_api_v1_media_intake_post:
+      properties:
+        project_id:
+          type: string
+          maxLength: 128
+          minLength: 1
+          title: Project Id
+        file:
+          anyOf:
+          - type: string
+            contentMediaType: application/octet-stream
+          - type: 'null'
+          title: File
+        source_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Source Url
+        time_policy:
+          type: string
+          enum:
+          - current
+          - original
+          title: Time Policy
+          default: current
+      type: object
+      required:
+      - project_id
+      title: Body_intake_media_api_v1_media_intake_post
+    BranchRecord:
+      properties:
+        branch_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Branch Id
+        event_ids:
+          items:
+            type: string
+          type: array
+          title: Event Ids
+        cursor:
+          type: integer
+          minimum: -1.0
+          title: Cursor
+      additionalProperties: false
+      type: object
+      required:
+      - branch_id
+      - cursor
+      title: BranchRecord
+      description: Linear event lineage and undo/redo cursor for a history branch.
+    CaptionItem:
+      properties:
+        caption_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Caption Id
+        text:
+          type: string
+          minLength: 1
+          title: Text
+        anchor:
+          $ref: '#/components/schemas/ContentAnchor'
+        style:
+          $ref: '#/components/schemas/CaptionStyle'
+        min_duration_frames:
+          type: integer
+          minimum: 1.0
+          title: Min Duration Frames
+        projected_cues:
+          items:
+            $ref: '#/components/schemas/ProjectedCaptionCue'
+          type: array
+          title: Projected Cues
+      additionalProperties: false
+      type: object
+      required:
+      - caption_id
+      - text
+      - anchor
+      - min_duration_frames
+      title: CaptionItem
+      description: Content-anchored caption/overlay with projected presentation cue
+        instances.
+    CaptionStyle:
+      properties:
+        font_family:
+          type: string
+          minLength: 1
+          title: Font Family
+          default: DejaVu Sans
+        font_size:
+          type: integer
+          maximum: 120.0
+          minimum: 12.0
+          title: Font Size
+          default: 42
+        color_hex:
+          type: string
+          pattern: ^#[0-9A-Fa-f]{6}$
+          title: Color Hex
+          default: '#FFFFFF'
+        bg_color_hex:
+          anyOf:
+          - type: string
+            pattern: ^#[0-9A-Fa-f]{6}$
+          - type: 'null'
+          title: Bg Color Hex
+          default: '#000000'
+        position:
+          type: string
+          enum:
+          - bottom
+          - top
+          - center
+          title: Position
+          default: bottom
+      additionalProperties: false
+      type: object
+      title: CaptionStyle
+      description: Styling attributes for rendered captions/overlays.
+    CompensateEventOp:
+      properties:
+        op_type:
+          type: string
+          const: COMPENSATE_EVENT
+          title: Op Type
+          default: COMPENSATE_EVENT
+        compensation_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Compensation Id
+        target_event_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Target Event Id
+        target_op_ids:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Target Op Ids
+        mode:
+          type: string
+          enum:
+          - SUPPRESS
+          - REINSTATE
+          title: Mode
+        cascade_policy:
+          type: string
+          enum:
+          - WARN_AND_SKIP_DEPENDENTS
+          - REJECT_IF_DEPENDENTS
+          title: Cascade Policy
+          default: WARN_AND_SKIP_DEPENDENTS
+      additionalProperties: false
+      type: object
+      required:
+      - compensation_id
+      - target_event_id
+      - mode
+      title: CompensateEventOp
+    CompensateEventRecord:
+      properties:
+        compensation_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Compensation Id
+        target_event_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Target Event Id
+        target_op_ids:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Target Op Ids
+        mode:
+          type: string
+          enum:
+          - SUPPRESS
+          - REINSTATE
+          title: Mode
+        cascade_policy:
+          type: string
+          enum:
+          - WARN_AND_SKIP_DEPENDENTS
+          - REJECT_IF_DEPENDENTS
+          title: Cascade Policy
+          default: WARN_AND_SKIP_DEPENDENTS
+      additionalProperties: false
+      type: object
+      required:
+      - compensation_id
+      - target_event_id
+      - mode
+      title: CompensateEventRecord
+      description: Payload of a canonical COMPENSATE_EVENT audit record.
+    ContentAnchor:
+      properties:
+        anchor_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Anchor Id
+        transcript_version:
+          type: integer
+          minimum: 1.0
+          title: Transcript Version
+        word_ids:
+          items:
+            type: string
+          type: array
+          title: Word Ids
+        original_word_outcomes:
+          additionalProperties:
+            type: string
+            enum:
+            - PRESERVED
+            - SPLIT
+            - MERGED
+            - DELETED
+          type: object
+          title: Original Word Outcomes
+        original_word_lineage:
+          additionalProperties:
+            items:
+              type: string
+            type: array
+          type: object
+          title: Original Word Lineage
+        occurrence_scope:
+          type: string
+          enum:
+          - ALL_OCCURRENCES
+          - SPECIFIC_INSTANCE
+          title: Occurrence Scope
+          default: ALL_OCCURRENCES
+        target_segment_instance_id:
+          anyOf:
+          - type: string
+            pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          - type: 'null'
+          title: Target Segment Instance Id
+        fallback_src_frames:
+          $ref: '#/components/schemas/FrameInterval'
+        status:
+          type: string
+          enum:
+          - BOUND
+          - PARTIAL
+          - HIDDEN_BY_CUT
+          - ORPHANED_BY_TRANSCRIPT
+          title: Status
+          default: BOUND
+      additionalProperties: false
+      type: object
+      required:
+      - anchor_id
+      - transcript_version
+      - fallback_src_frames
+      title: ContentAnchor
+      description: Content-based anchor with complete per-original-word lineage and
+        migration status.
+    CreateAnalysisSnapshotRequest:
+      properties:
+        snapshot_id:
+          anyOf:
+          - type: string
+            pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          - type: 'null'
+          title: Snapshot Id
+        transcript_version:
+          anyOf:
+          - type: integer
+            minimum: 1.0
+          - type: 'null'
+          title: Transcript Version
+        silence_intervals:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/FrameInterval'
+            type: array
+          - type: 'null'
+          title: Silence Intervals
+        filler_word_ids:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Filler Word Ids
+        filler_word_ids_by_version:
+          anyOf:
+          - additionalProperties:
+              items:
+                type: string
+              type: array
+            type: object
+          - type: 'null'
+          title: Filler Word Ids By Version
+        available_bgm_asset_ids:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Available Bgm Asset Ids
+      additionalProperties: false
+      type: object
+      title: CreateAnalysisSnapshotRequest
+      description: Register immutable analysis evidence snapshot for a project.
+    CreateProjectRequest:
+      properties:
+        project_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Project Id
+        source:
+          $ref: '#/components/schemas/SourceMedia'
+        transcript_version:
+          anyOf:
+          - $ref: '#/components/schemas/TranscriptVersion'
+          - type: 'null'
+        time_policy:
+          type: string
+          enum:
+          - current
+          - original
+          title: Time Policy
+          default: current
+      additionalProperties: false
+      type: object
+      required:
+      - project_id
+      - source
+      title: CreateProjectRequest
+      description: Create a new deterministic timeline project/session from `SourceMedia`.
+    CutRangeOp:
+      properties:
+        op_type:
+          type: string
+          const: CUT_RANGE
+          title: Op Type
+          default: CUT_RANGE
+        target_slices:
+          items:
+            $ref: '#/components/schemas/OccurrenceSlice'
+          type: array
+          minItems: 1
+          title: Target Slices
+        snap_to_silence:
+          type: boolean
+          title: Snap To Silence
+          default: true
+      additionalProperties: false
+      type: object
+      required:
+      - target_slices
+      title: CutRangeOp
+    DuplicateSegmentOp:
+      properties:
+        op_type:
+          type: string
+          const: DUPLICATE_SEGMENT
+          title: Op Type
+          default: DUPLICATE_SEGMENT
+        source_slices:
+          items:
+            $ref: '#/components/schemas/OccurrenceSlice'
+          type: array
+          minItems: 1
+          title: Source Slices
+        insert_before_instance_id:
+          anyOf:
+          - type: string
+            pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          - type: 'null'
+          title: Insert Before Instance Id
+      additionalProperties: false
+      type: object
+      required:
+      - source_slices
+      title: DuplicateSegmentOp
+    ErrorCode:
+      type: string
+      enum:
+      - INVALID_REQUEST
+      - INVALID_TIME_RANGE
+      - INVALID_MEDIA_FORMAT
+      - FILE_TOO_LARGE
+      - UNSAFE_URL_BLOCKED
+      - MEDIA_DOWNLOAD_FAILED
+      - EMPTY_TIMELINE_REJECTED
+      - SPEED_OUT_OF_RANGE
+      - NO_CAPTION_EXISTS
+      - CAPTION_NOT_FOUND
+      - SEGMENT_INSTANCE_NOT_FOUND
+      - EVENT_NOT_FOUND
+      - COMPENSATION_NOT_FOUND
+      - NOTHING_TO_UNDO
+      - NOTHING_TO_REDO
+      - DEPENDENCY_CONFLICT
+      - OVERLAPPING_REORDER_TARGET
+      - NO_TRANSCRIPT_AVAILABLE
+      - NO_AUDIO_STREAM
+      - INVALID_TRANSCRIPT_CORRECTION
+      - IMPOSSIBLE_OPERATION
+      - PROJECT_NOT_FOUND
+      - JOB_NOT_FOUND
+      - IDEMPOTENCY_CONFLICT
+      - VERSION_CONFLICT
+      - UNAUTHORIZED
+      - RATE_LIMITED
+      - WORKER_INTERRUPTED
+      - RENDER_SYNC_FAILED
+      - RENDER_FAILED
+      - TRANSCRIPTION_FAILED
+      - STORAGE_ERROR
+      - INTERNAL_ERROR
+      title: ErrorCode
+      description: Canonical UPPER_SNAKE_CASE error codes (listed verbatim in README.md).
+    ErrorDetail:
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        message:
+          type: string
+          minLength: 1
+          title: Message
+        retryable:
+          type: boolean
+          title: Retryable
+        details:
+          additionalProperties: true
+          type: object
+          title: Details
+      additionalProperties: false
+      type: object
+      required:
+      - code
+      - message
+      - retryable
+      title: ErrorDetail
+      description: 'Inner error payload matching Integration Standard #5.'
+    ErrorEnvelope:
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorDetail'
+      additionalProperties: false
+      type: object
+      required:
+      - error
+      title: ErrorEnvelope
+      description: Top-level HTTP error response body.
+    ExecuteInstructionRequest:
+      properties:
+        instruction_text:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          title: Instruction Text
+        expected_timeline_hash:
+          anyOf:
+          - type: string
+            pattern: ^[a-f0-9]{64}$
+          - type: 'null'
+          title: Expected Timeline Hash
+        analysis_snapshot_id:
+          anyOf:
+          - type: string
+            pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          - type: 'null'
+          title: Analysis Snapshot Id
+        clarification_id:
+          anyOf:
+          - type: string
+            pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          - type: 'null'
+          title: Clarification Id
+        clarification_response:
+          anyOf:
+          - type: string
+            maxLength: 2000
+            minLength: 1
+          - type: 'null'
+          title: Clarification Response
+      additionalProperties: false
+      type: object
+      required:
+      - instruction_text
+      title: ExecuteInstructionRequest
+      description: Natural-language video editing instruction request for M8.2.
+    ExternalAssetProvenance:
+      properties:
+        asset_kind:
+          type: string
+          const: bgm
+          title: Asset Kind
+        asset_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Asset Id
+        sha256:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+          title: Sha256
+        size_bytes:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Size Bytes
+      additionalProperties: false
+      type: object
+      required:
+      - asset_kind
+      - asset_id
+      - sha256
+      - size_bytes
+      title: ExternalAssetProvenance
+      description: Verified provenance for an external asset (e.g., BGM) referenced
+        by the projection.
+    FrameInterval:
+      properties:
+        start_frame:
+          type: integer
+          minimum: 0.0
+          title: Start Frame
+        end_frame:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: End Frame
+      additionalProperties: false
+      type: object
+      required:
+      - start_frame
+      - end_frame
+      title: FrameInterval
+      description: Half-open integer video frame interval [start_frame, end_frame).
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    HealthResponse:
+      properties:
+        status:
+          type: string
+          const: ok
+          title: Status
+          default: ok
+        service:
+          type: string
+          title: Service
+          default: incubrix-video-engine
+        environment:
+          type: string
+          title: Environment
+      additionalProperties: false
+      type: object
+      required:
+      - environment
+      title: HealthResponse
+      description: Process liveness response.
+    HistoryStore:
+      properties:
+        audit_events:
+          additionalProperties:
+            $ref: '#/components/schemas/AuditEvent'
+          type: object
+          title: Audit Events
+        branches:
+          additionalProperties:
+            $ref: '#/components/schemas/BranchRecord'
+          type: object
+          minProperties: 1
+          title: Branches
+        active_branch_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Active Branch Id
+      additionalProperties: false
+      type: object
+      required:
+      - branches
+      - active_branch_id
+      title: HistoryStore
+      description: "Append-only audit log and branch-aware history DAG.\n\nBranch\
+        \ ownership & shared-ancestor inheritance rules:\n1. `AuditEvent.branch_id`\
+        \ identifies the originating branch that minted the event;\n   every event\
+        \ MUST appear in `branches[ev.branch_id].event_ids` (no unreachable events).\n\
+        2. Shared ancestor inheritance: a forked branch `br_B` may contain an event\
+        \ owned by\n   `br_A` ONLY when `br_B.event_ids[:idx + 1] == br_A.event_ids[:idx\
+        \ + 1]` (exact\n   shared ancestor prefix).\n3. Parent pointers form an acyclic\
+        \ tree (zero cycles), and every branch's `event_ids`\n   forms a contiguous\
+        \ root-to-head parent chain (`idx == 0 -> parent is None`,\n   `idx > 0 ->\
+        \ parent == event_ids[idx - 1]`).\n4. Every `COMPENSATE_EVENT` / `REVOKE_COMPENSATION`\
+        \ target must exist strictly earlier\n   in the event's own ancestor chain."
+    InstructionResponse:
+      properties:
+        status:
+          type: string
+          enum:
+          - applied
+          - needs_clarification
+          - rejected
+          title: Status
+        time_policy:
+          type: string
+          enum:
+          - current
+          - original
+          title: Time Policy
+        operations:
+          items:
+            oneOf:
+            - $ref: '#/components/schemas/CutRangeOp'
+            - $ref: '#/components/schemas/KeepOnlyRangeOp'
+            - $ref: '#/components/schemas/ReorderSegmentsOp'
+            - $ref: '#/components/schemas/DuplicateSegmentOp'
+            - $ref: '#/components/schemas/SetSpeedOp'
+            - $ref: '#/components/schemas/MuteWordsOp'
+            - $ref: '#/components/schemas/BleepWordsOp'
+            - $ref: '#/components/schemas/AddCaptionOp'
+            - $ref: '#/components/schemas/UpdateCaptionOp'
+            - $ref: '#/components/schemas/AutoCaptionOp'
+            - $ref: '#/components/schemas/RemoveFillersOp'
+            - $ref: '#/components/schemas/RemoveSilencesOp'
+            - $ref: '#/components/schemas/AddBgmDuckingOp'
+            - $ref: '#/components/schemas/UndoOp'
+            - $ref: '#/components/schemas/RedoOp'
+            - $ref: '#/components/schemas/CompensateEventOp'
+            - $ref: '#/components/schemas/RevokeCompensationOp'
+            discriminator:
+              propertyName: op_type
+              mapping:
+                ADD_BGM_DUCKING: '#/components/schemas/AddBgmDuckingOp'
+                ADD_CAPTION: '#/components/schemas/AddCaptionOp'
+                AUTO_CAPTION: '#/components/schemas/AutoCaptionOp'
+                BLEEP_WORDS: '#/components/schemas/BleepWordsOp'
+                COMPENSATE_EVENT: '#/components/schemas/CompensateEventOp'
+                CUT_RANGE: '#/components/schemas/CutRangeOp'
+                DUPLICATE_SEGMENT: '#/components/schemas/DuplicateSegmentOp'
+                KEEP_ONLY_RANGE: '#/components/schemas/KeepOnlyRangeOp'
+                MUTE_WORDS: '#/components/schemas/MuteWordsOp'
+                REDO: '#/components/schemas/RedoOp'
+                REMOVE_FILLERS: '#/components/schemas/RemoveFillersOp'
+                REMOVE_SILENCES: '#/components/schemas/RemoveSilencesOp'
+                REORDER_SEGMENTS: '#/components/schemas/ReorderSegmentsOp'
+                REVOKE_COMPENSATION: '#/components/schemas/RevokeCompensationOp'
+                SET_SPEED: '#/components/schemas/SetSpeedOp'
+                UNDO: '#/components/schemas/UndoOp'
+                UPDATE_CAPTION: '#/components/schemas/UpdateCaptionOp'
+          type: array
+          title: Operations
+        summary:
+          type: string
+          minLength: 1
+          title: Summary
+        before_duration_frames:
+          type: integer
+          minimum: 0.0
+          title: Before Duration Frames
+        after_duration_frames:
+          type: integer
+          minimum: 0.0
+          title: After Duration Frames
+        duration_s:
+          type: number
+          minimum: 0.0
+          title: Duration S
+        warnings:
+          items:
+            $ref: '#/components/schemas/WarningItem'
+          type: array
+          title: Warnings
+        question:
+          anyOf:
+          - type: string
+            minLength: 1
+          - type: 'null'
+          title: Question
+        options:
+          items:
+            type: string
+          type: array
+          title: Options
+        clarification_id:
+          anyOf:
+          - type: string
+            pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          - type: 'null'
+          title: Clarification Id
+        rejection_code:
+          anyOf:
+          - $ref: '#/components/schemas/ErrorCode'
+          - type: 'null'
+        rejection_reason:
+          anyOf:
+          - type: string
+            minLength: 1
+          - type: 'null'
+          title: Rejection Reason
+        conflicting_op_id:
+          anyOf:
+          - type: string
+            pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          - type: 'null'
+          title: Conflicting Op Id
+        timeline_hash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+          title: Timeline Hash
+      additionalProperties: false
+      type: object
+      required:
+      - status
+      - time_policy
+      - summary
+      - before_duration_frames
+      - after_duration_frames
+      - duration_s
+      - timeline_hash
+      title: InstructionResponse
+      description: "Strict Three-Way Response contract (Must-Have #3 & #7).\n\nPermitted\
+        \ state combinations:\n- applied: len(operations) >= 1; question/options/clarification_id/rejection_*/conflicting_op_id\
+        \ MUST be absent.\n- needs_clarification: operations == [], before == after\
+        \ duration; question, >=2 options,\n  clarification_id REQUIRED; rejection_*/conflicting_op_id\
+        \ MUST be absent.\n- rejected: operations == [], before == after duration;\
+        \ rejection_code & rejection_reason REQUIRED;\n  conflicting_op_id optional;\
+        \ question/options/clarification_id MUST be absent."
+    JobResultLinks:
+      properties:
+        video_url:
+          anyOf:
+          - type: string
+            minLength: 1
+          - type: 'null'
+          title: Video Url
+        timeline_url:
+          anyOf:
+          - type: string
+            minLength: 1
+          - type: 'null'
+          title: Timeline Url
+        manifest_url:
+          anyOf:
+          - type: string
+            minLength: 1
+          - type: 'null'
+          title: Manifest Url
+        otio_url:
+          anyOf:
+          - type: string
+            minLength: 1
+          - type: 'null'
+          title: Otio Url
+      additionalProperties: false
+      type: object
+      title: JobResultLinks
+      description: S3/download URLs returned when an asynchronous job succeeds.
+    JobStatusResponse:
+      properties:
+        job_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Job Id
+        project_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Project Id
+        job_type:
+          type: string
+          enum:
+          - intake
+          - render
+          title: Job Type
+        status:
+          type: string
+          enum:
+          - queued
+          - running
+          - succeeded
+          - failed
+          title: Status
+        progress:
+          type: integer
+          maximum: 100.0
+          minimum: 0.0
+          title: Progress
+        result:
+          anyOf:
+          - $ref: '#/components/schemas/JobResultLinks'
+          - type: 'null'
+        error:
+          anyOf:
+          - $ref: '#/components/schemas/ErrorDetail'
+          - type: 'null'
+      additionalProperties: false
+      type: object
+      required:
+      - job_id
+      - project_id
+      - job_type
+      - status
+      - progress
+      title: JobStatusResponse
+      description: 'Async background job status contract (Integration Standard #3).
+
+
+        State invariants:
+
+        - queued:    progress == 0, result is None, error is None.
+
+        - running:   0 <= progress < 100, result is None, error is None.
+
+        - succeeded: progress == 100, result is not None, error is None.
+
+        - failed:    result is None, error is not None.'
+    KeepOnlyRangeOp:
+      properties:
+        op_type:
+          type: string
+          const: KEEP_ONLY_RANGE
+          title: Op Type
+          default: KEEP_ONLY_RANGE
+        target_slices:
+          items:
+            $ref: '#/components/schemas/OccurrenceSlice'
+          type: array
+          minItems: 1
+          title: Target Slices
+      additionalProperties: false
+      type: object
+      required:
+      - target_slices
+      title: KeepOnlyRangeOp
+    ManifestCreationMetadata:
+      properties:
+        created_at_utc:
+          type: string
+          pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$
+          title: Created At Utc
+        ffmpeg_version:
+          type: string
+          minLength: 1
+          title: Ffmpeg Version
+        ffmpeg_licence_classification:
+          type: string
+          minLength: 1
+          title: Ffmpeg Licence Classification
+        ffmpeg_configuration_flags:
+          items:
+            type: string
+          type: array
+          title: Ffmpeg Configuration Flags
+        ffmpeg_library_versions:
+          additionalProperties:
+            type: string
+          type: object
+          title: Ffmpeg Library Versions
+        cpu_arch:
+          type: string
+          minLength: 1
+          title: Cpu Arch
+      additionalProperties: false
+      type: object
+      required:
+      - created_at_utc
+      - ffmpeg_version
+      - ffmpeg_licence_classification
+      - cpu_arch
+      title: ManifestCreationMetadata
+      description: Runtime creation timestamp and FFmpeg environment provenance.
+    ManifestDigests:
+      properties:
+        render_spec_sha256:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+          title: Render Spec Sha256
+        renderer_environment_sha256:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+          title: Renderer Environment Sha256
+        output_sha256:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+          title: Output Sha256
+      additionalProperties: false
+      type: object
+      required:
+      - render_spec_sha256
+      - renderer_environment_sha256
+      - output_sha256
+      title: ManifestDigests
+      description: Three explicitly linked SHA-256 digests separating spec, environment,
+        and bytes.
+    MediaIntakeResponse:
+      properties:
+        project:
+          $ref: '#/components/schemas/ProjectSummaryResponse'
+        media_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Media Id
+        original_sha256:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+          title: Original Sha256
+        normalized_source_sha256:
+          anyOf:
+          - type: string
+            pattern: ^[a-f0-9]{64}$
+          - type: 'null'
+          title: Normalized Source Sha256
+        was_vfr:
+          type: boolean
+          title: Was Vfr
+        status:
+          type: string
+          enum:
+          - staged
+          - ready
+          - failed
+          title: Status
+        recovered:
+          type: boolean
+          title: Recovered
+          default: false
+      additionalProperties: false
+      type: object
+      required:
+      - project
+      - media_id
+      - original_sha256
+      - was_vfr
+      - status
+      title: MediaIntakeResponse
+      description: Path-free response returned after successful or recovered media
+        intake.
+    MusicTrackItem:
+      properties:
+        track_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Track Id
+        bgm_asset_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Bgm Asset Id
+        volume_db:
+          type: number
+          maximum: 0.0
+          minimum: -60.0
+          title: Volume Db
+        duck_db:
+          type: number
+          maximum: 0.0
+          minimum: -60.0
+          title: Duck Db
+        attack_samples:
+          type: integer
+          minimum: 0.0
+          title: Attack Samples
+        release_samples:
+          type: integer
+          minimum: 0.0
+          title: Release Samples
+      additionalProperties: false
+      type: object
+      required:
+      - track_id
+      - bgm_asset_id
+      - volume_db
+      - duck_db
+      - attack_samples
+      - release_samples
+      title: MusicTrackItem
+      description: Background music track with automatic speech-ducking parameters.
+    MuteWordsOp:
+      properties:
+        op_type:
+          type: string
+          const: MUTE_WORDS
+          title: Op Type
+          default: MUTE_WORDS
+        effect_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Effect Id
+        word_ids:
+          items:
+            type: string
+          type: array
+          minItems: 1
+          title: Word Ids
+        transcript_version:
+          type: integer
+          minimum: 1.0
+          title: Transcript Version
+        occurrence_scope:
+          type: string
+          enum:
+          - ALL_OCCURRENCES
+          - SPECIFIC_INSTANCE
+          title: Occurrence Scope
+          default: ALL_OCCURRENCES
+        target_segment_instance_id:
+          anyOf:
+          - type: string
+            pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          - type: 'null'
+          title: Target Segment Instance Id
+        fallback_src_frames:
+          $ref: '#/components/schemas/FrameInterval'
+      additionalProperties: false
+      type: object
+      required:
+      - effect_id
+      - word_ids
+      - transcript_version
+      - fallback_src_frames
+      title: MuteWordsOp
+    OccurrenceSlice:
+      properties:
+        segment_instance_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Segment Instance Id
+        src_frames:
+          $ref: '#/components/schemas/FrameInterval'
+      additionalProperties: false
+      type: object
+      required:
+      - segment_instance_id
+      - src_frames
+      title: OccurrenceSlice
+      description: Identifies an exact half-open source frame range on a specific
+        segment occurrence.
+    OpType:
+      type: string
+      enum:
+      - CUT_RANGE
+      - KEEP_ONLY_RANGE
+      - REORDER_SEGMENTS
+      - DUPLICATE_SEGMENT
+      - SET_SPEED
+      - MUTE_WORDS
+      - BLEEP_WORDS
+      - ADD_CAPTION
+      - UPDATE_CAPTION
+      - AUTO_CAPTION
+      - REMOVE_FILLERS
+      - REMOVE_SILENCES
+      - ADD_BGM_DUCKING
+      - UNDO
+      - REDO
+      - COMPENSATE_EVENT
+      - REVOKE_COMPENSATION
+      title: OpType
+      description: Canonical enum of all 17 supported typed operations.
+    OperationRecord:
+      properties:
+        op_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Op Id
+        op_type:
+          $ref: '#/components/schemas/OpType'
+        depends_on_op_ids:
+          items:
+            type: string
+          type: array
+          title: Depends On Op Ids
+        payload:
+          additionalProperties: true
+          type: object
+          title: Payload
+      additionalProperties: false
+      type: object
+      required:
+      - op_id
+      - op_type
+      title: OperationRecord
+      description: 'Immutable persisted operation inside an AuditEvent.
+
+
+        Strictly validates both `op_type` (must be one of the 17 canonical OpType
+
+        values) and `payload` (must conform to the corresponding CanonicalOperation
+
+        schema).'
+    OutputArtifactInfo:
+      properties:
+        sha256:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+          title: Sha256
+        size_bytes:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Size Bytes
+        width:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Width
+        height:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Height
+        fps:
+          type: string
+          pattern: ^[1-9][0-9]*/[1-9][0-9]*$
+          title: Fps
+        duration_frames:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Duration Frames
+        has_audio:
+          type: boolean
+          title: Has Audio
+        sample_rate:
+          anyOf:
+          - type: integer
+            exclusiveMinimum: 0.0
+          - type: 'null'
+          title: Sample Rate
+        duration_samples:
+          type: integer
+          minimum: 0.0
+          title: Duration Samples
+        decoded_pcm_samples:
+          anyOf:
+          - type: integer
+            minimum: 0.0
+          - type: 'null'
+          title: Decoded Pcm Samples
+        video_codec:
+          type: string
+          minLength: 1
+          title: Video Codec
+        pixel_format:
+          type: string
+          minLength: 1
+          title: Pixel Format
+        audio_codec:
+          anyOf:
+          - type: string
+            minLength: 1
+          - type: 'null'
+          title: Audio Codec
+        audio_channels:
+          anyOf:
+          - type: integer
+            maximum: 2.0
+            minimum: 1.0
+          - type: 'null'
+          title: Audio Channels
+      additionalProperties: false
+      type: object
+      required:
+      - sha256
+      - size_bytes
+      - width
+      - height
+      - fps
+      - duration_frames
+      - has_audio
+      - duration_samples
+      - video_codec
+      - pixel_format
+      title: OutputArtifactInfo
+      description: Actual probed metadata and cryptographic identity of the final
+        rendered video file.
+    OutputManifest:
+      properties:
+        manifest_version:
+          type: string
+          const: 1.0.0
+          title: Manifest Version
+          default: 1.0.0
+        project_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Project Id
+        job_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Job Id
+        timeline_hash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+          title: Timeline Hash
+        providers:
+          items:
+            $ref: '#/components/schemas/ProviderVersionInfo'
+          type: array
+          minItems: 1
+          title: Providers
+        settings:
+          additionalProperties: true
+          type: object
+          title: Settings
+        seed:
+          type: integer
+          title: Seed
+        timings_ms:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Timings Ms
+        cost_estimate_usd:
+          type: number
+          minimum: 0.0
+          title: Cost Estimate Usd
+        warnings:
+          items:
+            $ref: '#/components/schemas/WarningItem'
+          type: array
+          title: Warnings
+        rights:
+          $ref: '#/components/schemas/RightsInfo'
+      additionalProperties: false
+      type: object
+      required:
+      - project_id
+      - job_id
+      - timeline_hash
+      - providers
+      - seed
+      - cost_estimate_usd
+      - rights
+      title: OutputManifest
+      description: 'Required JSON output manifest (Integration Standard #9).'
+    PositiveRational:
+      properties:
+        num:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Num
+        den:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Den
+      additionalProperties: false
+      type: object
+      required:
+      - num
+      - den
+      title: PositiveRational
+      description: Reduced positive rational number num / den (gcd(num, den) == 1).
+    ProjectSummaryResponse:
+      properties:
+        project_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Project Id
+        time_policy:
+          type: string
+          enum:
+          - current
+          - original
+          title: Time Policy
+        source:
+          $ref: '#/components/schemas/SourceMedia'
+        active_transcript_version:
+          type: integer
+          minimum: 1.0
+          title: Active Transcript Version
+        active_branch_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Active Branch Id
+        event_count:
+          type: integer
+          minimum: 0.0
+          title: Event Count
+        duration_frames:
+          type: integer
+          minimum: 0.0
+          title: Duration Frames
+        duration_samples:
+          type: integer
+          minimum: 0.0
+          title: Duration Samples
+        timeline_hash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+          title: Timeline Hash
+      additionalProperties: false
+      type: object
+      required:
+      - project_id
+      - time_policy
+      - source
+      - active_transcript_version
+      - active_branch_id
+      - event_count
+      - duration_frames
+      - duration_samples
+      - timeline_hash
+      title: ProjectSummaryResponse
+      description: Project/session summary derived directly from canonical `TimelineState`.
+    ProjectedCaptionCue:
+      properties:
+        segment_instance_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Segment Instance Id
+        pres_frames:
+          $ref: '#/components/schemas/FrameInterval'
+        word_ids:
+          items:
+            type: string
+          type: array
+          title: Word Ids
+      additionalProperties: false
+      type: object
+      required:
+      - segment_instance_id
+      - pres_frames
+      title: ProjectedCaptionCue
+      description: A concrete rendered presentation instance of a CaptionItem.
+    ProjectedSegment:
+      properties:
+        segment_instance_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Segment Instance Id
+        lineage_root_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Lineage Root Id
+        src_frames:
+          $ref: '#/components/schemas/FrameInterval'
+        pres_frames:
+          $ref: '#/components/schemas/FrameInterval'
+        output_frames:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Output Frames
+        speed:
+          $ref: '#/components/schemas/PositiveRational'
+        audio_transform:
+          anyOf:
+          - $ref: '#/components/schemas/AudioSegmentTransform'
+          - type: 'null'
+        word_ids:
+          items:
+            type: string
+          type: array
+          title: Word Ids
+      additionalProperties: false
+      type: object
+      required:
+      - segment_instance_id
+      - lineage_root_id
+      - src_frames
+      - pres_frames
+      - output_frames
+      - speed
+      title: ProjectedSegment
+      description: A single projected video/audio segment occurrence on the presentation
+        timeline.
+    ProviderVersionInfo:
+      properties:
+        stage:
+          type: string
+          enum:
+          - stt
+          - diarization
+          - nlp
+          - renderer
+          title: Stage
+        provider:
+          type: string
+          minLength: 1
+          title: Provider
+        model_id:
+          type: string
+          minLength: 1
+          title: Model Id
+        version:
+          type: string
+          minLength: 1
+          title: Version
+        licence:
+          type: string
+          minLength: 1
+          title: Licence
+      additionalProperties: false
+      type: object
+      required:
+      - stage
+      - provider
+      - model_id
+      - version
+      - licence
+      title: ProviderVersionInfo
+      description: 'Model/provider provenance entry for Integration Standard #9 manifest.'
+    ReadinessCheck:
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Name
+        ok:
+          type: boolean
+          title: Ok
+        detail:
+          type: string
+          minLength: 1
+          title: Detail
+      additionalProperties: false
+      type: object
+      required:
+      - name
+      - ok
+      - detail
+      title: ReadinessCheck
+      description: Single dependency readiness check result.
+    ReadinessResponse:
+      properties:
+        status:
+          type: string
+          enum:
+          - ready
+          - not_ready
+          title: Status
+        checks:
+          items:
+            $ref: '#/components/schemas/ReadinessCheck'
+          type: array
+          minItems: 1
+          title: Checks
+      additionalProperties: false
+      type: object
+      required:
+      - status
+      - checks
+      title: ReadinessResponse
+      description: Application readiness response reporting verified dependency checks.
+    RedoOp:
+      properties:
+        op_type:
+          type: string
+          const: REDO
+          title: Op Type
+          default: REDO
+        steps:
+          type: integer
+          minimum: 1.0
+          title: Steps
+          default: 1
+      additionalProperties: false
+      type: object
+      title: RedoOp
+    RemoveFillersOp:
+      properties:
+        op_type:
+          type: string
+          const: REMOVE_FILLERS
+          title: Op Type
+          default: REMOVE_FILLERS
+        word_ids:
+          items:
+            type: string
+          type: array
+          minItems: 1
+          title: Word Ids
+        transcript_version:
+          type: integer
+          minimum: 1.0
+          title: Transcript Version
+      additionalProperties: false
+      type: object
+      required:
+      - word_ids
+      - transcript_version
+      title: RemoveFillersOp
+    RemoveSilencesOp:
+      properties:
+        op_type:
+          type: string
+          const: REMOVE_SILENCES
+          title: Op Type
+          default: REMOVE_SILENCES
+        min_silence_frames:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Min Silence Frames
+        keep_pad_frames:
+          type: integer
+          minimum: 0.0
+          title: Keep Pad Frames
+          default: 4
+      additionalProperties: false
+      type: object
+      required:
+      - min_silence_frames
+      title: RemoveSilencesOp
+    RenderArtifactMetadataResponse:
+      properties:
+        project_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Project Id
+        job_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Job Id
+        timeline_hash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+          title: Timeline Hash
+        artifact:
+          $ref: '#/components/schemas/OutputArtifactInfo'
+        digests:
+          $ref: '#/components/schemas/ManifestDigests'
+      additionalProperties: false
+      type: object
+      required:
+      - project_id
+      - job_id
+      - timeline_hash
+      - artifact
+      - digests
+      title: RenderArtifactMetadataResponse
+      description: Sanitized rendered artifact metadata without local filesystem paths.
+    RenderConfigPayload:
+      properties:
+        video_codec:
+          type: string
+          const: libx264
+          title: Video Codec
+          default: libx264
+        video_crf:
+          type: integer
+          maximum: 51.0
+          minimum: 0.0
+          title: Video Crf
+          default: 18
+        video_preset:
+          type: string
+          enum:
+          - ultrafast
+          - superfast
+          - veryfast
+          - faster
+          - fast
+          - medium
+          title: Video Preset
+          default: medium
+        pixel_format:
+          type: string
+          const: yuv420p
+          title: Pixel Format
+          default: yuv420p
+        audio_codec:
+          type: string
+          const: aac
+          title: Audio Codec
+          default: aac
+        audio_bitrate:
+          type: string
+          enum:
+          - 128k
+          - 192k
+          - 256k
+          - 320k
+          title: Audio Bitrate
+          default: 192k
+        audio_channels:
+          type: integer
+          enum:
+          - 1
+          - 2
+          title: Audio Channels
+          default: 2
+        bleep_amplitude_db:
+          type: number
+          maximum: 0.0
+          minimum: -60.0
+          title: Bleep Amplitude Db
+          default: -12.0
+        loop_bgm:
+          type: boolean
+          title: Loop Bgm
+          default: true
+        deterministic_metadata:
+          type: boolean
+          title: Deterministic Metadata
+          default: true
+      additionalProperties: false
+      type: object
+      title: RenderConfigPayload
+      description: Safe API subset of encoding options (never accepts binary paths
+        or shell flags).
+    RenderSubmissionResponse:
+      properties:
+        job:
+          $ref: '#/components/schemas/JobStatusResponse'
+        timeline_hash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+          title: Timeline Hash
+        render_spec_sha256:
+          anyOf:
+          - type: string
+            pattern: ^[a-f0-9]{64}$
+          - type: 'null'
+          title: Render Spec Sha256
+        output_sha256:
+          anyOf:
+          - type: string
+            pattern: ^[a-f0-9]{64}$
+          - type: 'null'
+          title: Output Sha256
+        warnings:
+          items:
+            $ref: '#/components/schemas/WarningItem'
+          type: array
+          title: Warnings
+      additionalProperties: false
+      type: object
+      required:
+      - job
+      - timeline_hash
+      title: RenderSubmissionResponse
+      description: Response returned when a synchronous M5/M6 render completes.
+    ReorderSegmentsOp:
+      properties:
+        op_type:
+          type: string
+          const: REORDER_SEGMENTS
+          title: Op Type
+          default: REORDER_SEGMENTS
+        move_slices:
+          items:
+            $ref: '#/components/schemas/OccurrenceSlice'
+          type: array
+          minItems: 1
+          title: Move Slices
+        insert_before_instance_id:
+          anyOf:
+          - type: string
+            pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          - type: 'null'
+          title: Insert Before Instance Id
+      additionalProperties: false
+      type: object
+      required:
+      - move_slices
+      title: ReorderSegmentsOp
+    RestoreEventRequest:
+      properties:
+        target_event_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Target Event Id
+        expected_timeline_hash:
+          anyOf:
+          - type: string
+            pattern: ^[a-f0-9]{64}$
+          - type: 'null'
+          title: Expected Timeline Hash
+      additionalProperties: false
+      type: object
+      required:
+      - target_event_id
+      title: RestoreEventRequest
+      description: Restore timeline state to a specific historical `target_event_id`.
+    RevokeCompensationOp:
+      properties:
+        op_type:
+          type: string
+          const: REVOKE_COMPENSATION
+          title: Op Type
+          default: REVOKE_COMPENSATION
+        compensation_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Compensation Id
+        target_compensation_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Target Compensation Id
+      additionalProperties: false
+      type: object
+      required:
+      - compensation_id
+      - target_compensation_id
+      title: RevokeCompensationOp
+    RevokeCompensationRecord:
+      properties:
+        compensation_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Compensation Id
+        target_compensation_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Target Compensation Id
+      additionalProperties: false
+      type: object
+      required:
+      - compensation_id
+      - target_compensation_id
+      title: RevokeCompensationRecord
+      description: Payload of a canonical REVOKE_COMPENSATION audit record.
+    RightsInfo:
+      properties:
+        commercial_use_verified:
+          type: boolean
+          title: Commercial Use Verified
+        ai_generated_media:
+          type: boolean
+          title: Ai Generated Media
+        source_media_sha256:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+          title: Source Media Sha256
+        attributions:
+          items:
+            type: string
+          type: array
+          title: Attributions
+      additionalProperties: false
+      type: object
+      required:
+      - commercial_use_verified
+      - ai_generated_media
+      - source_media_sha256
+      title: RightsInfo
+      description: Commercial rights and AI-generated disclosure metadata.
+    SampleInterval:
+      properties:
+        start_sample:
+          type: integer
+          minimum: 0.0
+          title: Start Sample
+        end_sample:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: End Sample
+      additionalProperties: false
+      type: object
+      required:
+      - start_sample
+      - end_sample
+      title: SampleInterval
+      description: Half-open integer audio sample interval [start_sample, end_sample).
+    SetSpeedOp:
+      properties:
+        op_type:
+          type: string
+          const: SET_SPEED
+          title: Op Type
+          default: SET_SPEED
+        target_slices:
+          items:
+            $ref: '#/components/schemas/OccurrenceSlice'
+          type: array
+          minItems: 1
+          title: Target Slices
+        speed:
+          $ref: '#/components/schemas/PositiveRational'
+      additionalProperties: false
+      type: object
+      required:
+      - target_slices
+      - speed
+      title: SetSpeedOp
+    SourceMedia:
+      properties:
+        media_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Media Id
+        sha256:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+          title: Sha256
+        width:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Width
+        height:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Height
+        fps:
+          $ref: '#/components/schemas/PositiveRational'
+        duration_frames:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Duration Frames
+        sample_rate:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Sample Rate
+          default: 48000
+        duration_samples:
+          type: integer
+          minimum: 0.0
+          title: Duration Samples
+        has_audio:
+          type: boolean
+          title: Has Audio
+        was_vfr:
+          type: boolean
+          title: Was Vfr
+      additionalProperties: false
+      type: object
+      required:
+      - media_id
+      - sha256
+      - width
+      - height
+      - fps
+      - duration_frames
+      - duration_samples
+      - has_audio
+      - was_vfr
+      title: SourceMedia
+      description: Immutable metadata of the untouched original uploaded media.
+    SourceProvenance:
+      properties:
+        media_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Media Id
+        original_sha256:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+          title: Original Sha256
+        original_hash_verification:
+          type: string
+          enum:
+          - VERIFIED_ON_DISK
+          - INHERITED_FROM_SOURCE_MEDIA
+          title: Original Hash Verification
+        was_vfr:
+          type: boolean
+          title: Was Vfr
+        normalized_sha256:
+          anyOf:
+          - type: string
+            pattern: ^[a-f0-9]{64}$
+          - type: 'null'
+          title: Normalized Sha256
+        normalized_hash_verified_on_disk:
+          type: boolean
+          title: Normalized Hash Verified On Disk
+      additionalProperties: false
+      type: object
+      required:
+      - media_id
+      - original_sha256
+      - original_hash_verification
+      - was_vfr
+      - normalized_hash_verified_on_disk
+      title: SourceProvenance
+      description: Original and optional VFR-normalized source media provenance.
+    SpeakerInfo:
+      properties:
+        speaker_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Speaker Id
+        display_label:
+          type: string
+          minLength: 1
+          title: Display Label
+        role:
+          type: string
+          enum:
+          - host
+          - guest
+          - speaker
+          - unknown
+          title: Role
+          default: unknown
+      additionalProperties: false
+      type: object
+      required:
+      - speaker_id
+      - display_label
+      title: SpeakerInfo
+      description: Speaker metadata discovered during diarization.
+    SubmitOperationsRequest:
+      properties:
+        instruction_text:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          title: Instruction Text
+        operations:
+          items:
+            $ref: '#/components/schemas/OperationRecord'
+          type: array
+          minItems: 1
+          title: Operations
+        expected_timeline_hash:
+          anyOf:
+          - type: string
+            pattern: ^[a-f0-9]{64}$
+          - type: 'null'
+          title: Expected Timeline Hash
+        analysis_snapshot_id:
+          anyOf:
+          - type: string
+            pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          - type: 'null'
+          title: Analysis Snapshot Id
+      additionalProperties: false
+      type: object
+      required:
+      - instruction_text
+      - operations
+      title: SubmitOperationsRequest
+      description: Submit a batch of canonical timeline edit operations.
+    SubmitOperationsResponse:
+      properties:
+        project_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Project Id
+        event_id:
+          anyOf:
+          - type: string
+            pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          - type: 'null'
+          title: Event Id
+        branch_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Branch Id
+        before_duration_frames:
+          type: integer
+          minimum: 0.0
+          title: Before Duration Frames
+        after_duration_frames:
+          type: integer
+          minimum: 0.0
+          title: After Duration Frames
+        timeline_hash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+          title: Timeline Hash
+        warnings:
+          items:
+            $ref: '#/components/schemas/WarningItem'
+          type: array
+          title: Warnings
+        timeline:
+          $ref: '#/components/schemas/TimelineState'
+        analysis_snapshot_id:
+          anyOf:
+          - type: string
+            pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          - type: 'null'
+          title: Analysis Snapshot Id
+      additionalProperties: false
+      type: object
+      required:
+      - project_id
+      - branch_id
+      - before_duration_frames
+      - after_duration_frames
+      - timeline_hash
+      - timeline
+      title: SubmitOperationsResponse
+      description: Outcome of recording an immutable timeline edit or history command.
+    SubmitRenderRequest:
+      properties:
+        job_id:
+          anyOf:
+          - type: string
+            pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          - type: 'null'
+          title: Job Id
+        execution_mode:
+          type: string
+          enum:
+          - sync
+          - async
+          title: Execution Mode
+          default: sync
+        source_media_ref:
+          anyOf:
+          - type: string
+            maxLength: 255
+            minLength: 1
+          - type: 'null'
+          title: Source Media Ref
+        normalized_source_sha256:
+          anyOf:
+          - type: string
+            pattern: ^[a-f0-9]{64}$
+          - type: 'null'
+          title: Normalized Source Sha256
+        bgm_asset_refs:
+          additionalProperties:
+            type: string
+          type: object
+          title: Bgm Asset Refs
+        rights:
+          $ref: '#/components/schemas/RightsInfo'
+        seed:
+          type: integer
+          title: Seed
+        cost_estimate_usd:
+          type: number
+          minimum: 0.0
+          title: Cost Estimate Usd
+        render_config:
+          $ref: '#/components/schemas/RenderConfigPayload'
+      additionalProperties: false
+      type: object
+      required:
+      - rights
+      - seed
+      - cost_estimate_usd
+      title: SubmitRenderRequest
+      description: Request to execute a real synchronous M5/M6 render or probe M9
+        async boundary.
+    TimelineHistoryResponse:
+      properties:
+        project_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Project Id
+        active_branch_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Active Branch Id
+        branches:
+          additionalProperties:
+            $ref: '#/components/schemas/BranchRecord'
+          type: object
+          title: Branches
+        audit_events:
+          additionalProperties:
+            $ref: '#/components/schemas/AuditEvent'
+          type: object
+          title: Audit Events
+        timeline_hash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+          title: Timeline Hash
+      additionalProperties: false
+      type: object
+      required:
+      - project_id
+      - active_branch_id
+      - branches
+      - audit_events
+      - timeline_hash
+      title: TimelineHistoryResponse
+      description: Branch-aware append-only history snapshot of a project timeline.
+    TimelineProjection:
+      properties:
+        duration_frames:
+          type: integer
+          minimum: 0.0
+          title: Duration Frames
+        duration_samples:
+          type: integer
+          minimum: 0.0
+          title: Duration Samples
+        segments:
+          items:
+            $ref: '#/components/schemas/ProjectedSegment'
+          type: array
+          title: Segments
+        captions:
+          items:
+            $ref: '#/components/schemas/CaptionItem'
+          type: array
+          title: Captions
+        audio_effects:
+          items:
+            $ref: '#/components/schemas/AudioEffectItem'
+          type: array
+          title: Audio Effects
+        music_tracks:
+          items:
+            $ref: '#/components/schemas/MusicTrackItem'
+          type: array
+          title: Music Tracks
+      additionalProperties: false
+      type: object
+      required:
+      - duration_frames
+      - duration_samples
+      title: TimelineProjection
+      description: Deterministic materialized projection derived purely from active
+        events.
+    TimelineState:
+      properties:
+        schema_version:
+          type: string
+          const: 1.1.0
+          title: Schema Version
+          default: 1.1.0
+        project_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Project Id
+        time_policy:
+          type: string
+          enum:
+          - current
+          - original
+          title: Time Policy
+          default: current
+        source:
+          $ref: '#/components/schemas/SourceMedia'
+        transcript_versions:
+          items:
+            $ref: '#/components/schemas/TranscriptVersion'
+          type: array
+          minItems: 1
+          title: Transcript Versions
+        active_transcript_version:
+          type: integer
+          minimum: 1.0
+          title: Active Transcript Version
+        history:
+          $ref: '#/components/schemas/HistoryStore'
+        projection:
+          $ref: '#/components/schemas/TimelineProjection'
+        timeline_hash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+          title: Timeline Hash
+      additionalProperties: false
+      type: object
+      required:
+      - project_id
+      - source
+      - transcript_versions
+      - active_transcript_version
+      - history
+      - projection
+      - timeline_hash
+      title: TimelineState
+      description: Canonical top-level timeline document validated by schemas/timeline.schema.json.
+    TranscribeMediaRequest:
+      properties:
+        media_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Media Id
+        language:
+          anyOf:
+          - type: string
+            maxLength: 16
+            minLength: 2
+          - type: 'null'
+          title: Language
+        execution_mode:
+          type: string
+          enum:
+          - sync
+          - async
+          title: Execution Mode
+          default: sync
+        expected_timeline_hash:
+          anyOf:
+          - type: string
+            pattern: ^[a-f0-9]{64}$
+          - type: 'null'
+          title: Expected Timeline Hash
+      additionalProperties: false
+      type: object
+      required:
+      - media_id
+      title: TranscribeMediaRequest
+      description: Request to transcribe registered project media and persist TranscriptVersion
+        1.
+    TranscriptResponse:
+      properties:
+        project_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Project Id
+        media_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Media Id
+        transcript_version:
+          type: integer
+          minimum: 1.0
+          title: Transcript Version
+        timeline_hash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+          title: Timeline Hash
+        provider_name:
+          type: string
+          minLength: 1
+          title: Provider Name
+        provider_mode:
+          type: string
+          enum:
+          - real
+          - mock
+          title: Provider Mode
+        model_name:
+          type: string
+          minLength: 1
+          title: Model Name
+        language:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Language
+        word_count:
+          type: integer
+          minimum: 1.0
+          title: Word Count
+        transcript:
+          $ref: '#/components/schemas/TranscriptVersion'
+      additionalProperties: false
+      type: object
+      required:
+      - project_id
+      - media_id
+      - transcript_version
+      - timeline_hash
+      - provider_name
+      - provider_mode
+      - model_name
+      - word_count
+      - transcript
+      title: TranscriptResponse
+      description: Path-free response returned after initial TranscriptVersion 1 persistence.
+    TranscriptVersion:
+      properties:
+        version:
+          type: integer
+          minimum: 1.0
+          title: Version
+        parent_version:
+          anyOf:
+          - type: integer
+            minimum: 1.0
+          - type: 'null'
+          title: Parent Version
+        stt_provider:
+          type: string
+          minLength: 1
+          title: Stt Provider
+        words:
+          items:
+            $ref: '#/components/schemas/WordToken'
+          type: array
+          title: Words
+        speakers:
+          items:
+            $ref: '#/components/schemas/SpeakerInfo'
+          type: array
+          title: Speakers
+        correction_entries:
+          items:
+            $ref: '#/components/schemas/WordCorrectionEntry'
+          type: array
+          title: Correction Entries
+      additionalProperties: false
+      type: object
+      required:
+      - version
+      - stt_provider
+      title: TranscriptVersion
+      description: Immutable versioned transcript with explicit correction entries.
+    UndoOp:
+      properties:
+        op_type:
+          type: string
+          const: UNDO
+          title: Op Type
+          default: UNDO
+        steps:
+          type: integer
+          minimum: 1.0
+          title: Steps
+          default: 1
+      additionalProperties: false
+      type: object
+      title: UndoOp
+    UndoRedoRequest:
+      properties:
+        steps:
+          type: integer
+          maximum: 100.0
+          minimum: 1.0
+          title: Steps
+          default: 1
+        expected_timeline_hash:
+          anyOf:
+          - type: string
+            pattern: ^[a-f0-9]{64}$
+          - type: 'null'
+          title: Expected Timeline Hash
+      additionalProperties: false
+      type: object
+      title: UndoRedoRequest
+      description: Undo or redo `steps` events on the active timeline branch.
+    UpdateCaptionOp:
+      properties:
+        op_type:
+          type: string
+          const: UPDATE_CAPTION
+          title: Op Type
+          default: UPDATE_CAPTION
+        caption_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Caption Id
+        depends_on_op_ids:
+          items:
+            type: string
+          type: array
+          minItems: 1
+          title: Depends On Op Ids
+        text:
+          anyOf:
+          - type: string
+            minLength: 1
+          - type: 'null'
+          title: Text
+        font_size:
+          anyOf:
+          - type: integer
+            maximum: 120.0
+            minimum: 12.0
+          - type: 'null'
+          title: Font Size
+        color_hex:
+          anyOf:
+          - type: string
+            pattern: ^#[0-9A-Fa-f]{6}$
+          - type: 'null'
+          title: Color Hex
+        bg_color_hex:
+          anyOf:
+          - type: string
+            pattern: ^#[0-9A-Fa-f]{6}$
+          - type: 'null'
+          title: Bg Color Hex
+        position:
+          anyOf:
+          - type: string
+            enum:
+            - bottom
+            - top
+            - center
+          - type: 'null'
+          title: Position
+      additionalProperties: false
+      type: object
+      required:
+      - caption_id
+      - depends_on_op_ids
+      title: UpdateCaptionOp
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+    VerificationSummary:
+      properties:
+        verified:
+          type: boolean
+          const: true
+          title: Verified
+          default: true
+        cfr_verified:
+          type: boolean
+          const: true
+          title: Cfr Verified
+          default: true
+        actual_duration_frames:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Actual Duration Frames
+        actual_duration_samples:
+          type: integer
+          minimum: 0.0
+          title: Actual Duration Samples
+        actual_decoded_pcm_samples:
+          anyOf:
+          - type: integer
+            minimum: 0.0
+          - type: 'null'
+          title: Actual Decoded Pcm Samples
+        av_sync_delta_frames:
+          type: string
+          pattern: ^-?[0-9]+/[1-9][0-9]*$
+          title: Av Sync Delta Frames
+        warnings:
+          items:
+            $ref: '#/components/schemas/WarningItem'
+          type: array
+          title: Warnings
+      additionalProperties: false
+      type: object
+      required:
+      - actual_duration_frames
+      - actual_duration_samples
+      - av_sync_delta_frames
+      title: VerificationSummary
+      description: Typed summary of M5 post-render verification results (strictly
+        verified=True).
+    VerifiedRenderManifest:
+      properties:
+        envelope_version:
+          type: string
+          const: 1.0.0
+          title: Envelope Version
+          default: 1.0.0
+        base_manifest:
+          $ref: '#/components/schemas/OutputManifest'
+        source_provenance:
+          $ref: '#/components/schemas/SourceProvenance'
+        external_assets:
+          items:
+            $ref: '#/components/schemas/ExternalAssetProvenance'
+          type: array
+          title: External Assets
+        output_artifact:
+          $ref: '#/components/schemas/OutputArtifactInfo'
+        verification:
+          $ref: '#/components/schemas/VerificationSummary'
+        creation_metadata:
+          $ref: '#/components/schemas/ManifestCreationMetadata'
+        digests:
+          $ref: '#/components/schemas/ManifestDigests'
+      additionalProperties: false
+      type: object
+      required:
+      - base_manifest
+      - source_provenance
+      - output_artifact
+      - verification
+      - creation_metadata
+      - digests
+      title: VerifiedRenderManifest
+      description: Top-level typed M6 manifest envelope preserving frozen Step 0 `OutputManifest`.
+    WarningItem:
+      properties:
+        code:
+          type: string
+          pattern: ^[A-Z][A-Z0-9_]{1,63}$
+          title: Code
+        message:
+          type: string
+          minLength: 1
+          title: Message
+        target_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Target Id
+        details:
+          additionalProperties: true
+          type: object
+          title: Details
+      additionalProperties: false
+      type: object
+      required:
+      - code
+      - message
+      title: WarningItem
+      description: Structured non-fatal warning emitted by timeline, NLP, or media
+        stages.
+    WordCorrectionEntry:
+      properties:
+        kind:
+          type: string
+          enum:
+          - UNCHANGED
+          - REPLACED_TEXT
+          - SPLIT
+          - MERGED
+          - DELETED
+          - INSERTED
+          title: Kind
+        source_word_ids:
+          items:
+            type: string
+          type: array
+          title: Source Word Ids
+        target_word_ids:
+          items:
+            type: string
+          type: array
+          title: Target Word Ids
+      additionalProperties: false
+      type: object
+      required:
+      - kind
+      title: WordCorrectionEntry
+      description: Explicit lineage mapping entry for a single transcript correction.
+    WordToken:
+      properties:
+        word_id:
+          type: string
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          title: Word Id
+        text:
+          type: string
+          minLength: 1
+          title: Text
+        norm_text:
+          type: string
+          minLength: 1
+          title: Norm Text
+        src_frames:
+          $ref: '#/components/schemas/FrameInterval'
+        src_samples:
+          anyOf:
+          - $ref: '#/components/schemas/SampleInterval'
+          - type: 'null'
+        speaker_id:
+          anyOf:
+          - type: string
+            pattern: ^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$
+          - type: 'null'
+          title: Speaker Id
+        confidence:
+          type: number
+          maximum: 1.0
+          minimum: 0.0
+          title: Confidence
+        is_filler_candidate:
+          type: boolean
+          title: Is Filler Candidate
+          default: false
+        silence_before_frames:
+          type: integer
+          minimum: 0.0
+          title: Silence Before Frames
+          default: 0
+        silence_after_frames:
+          type: integer
+          minimum: 0.0
+          title: Silence After Frames
+          default: 0
+      additionalProperties: false
+      type: object
+      required:
+      - word_id
+      - text
+      - norm_text
+      - src_frames
+      - confidence
+      title: WordToken
+      description: Immutable transcript word anchored to source frames and audio samples.

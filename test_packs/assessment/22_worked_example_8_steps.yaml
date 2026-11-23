@@ -1,0 +1,84 @@
+session_id: session_22_worked_example_8_steps
+description: The official 8-step worked example from the assessment brief
+source:
+  duration_frames: 6300  # 210 seconds at 30 fps
+  fps_num: 30
+transcript:
+  version: 1
+  stt_provider: mock
+  words:
+  - word_id: w_001
+    text: welcome
+    start_frame: 1260
+    end_frame: 1270
+    confidence: 0.99
+    speaker_id: spk_1
+  - word_id: w_002
+    text: to
+    start_frame: 1270
+    end_frame: 1280
+    confidence: 0.99
+    speaker_id: spk_1
+  - word_id: w_003
+    text: the
+    start_frame: 1280
+    end_frame: 1290
+    confidence: 0.99
+    speaker_id: spk_1
+  - word_id: w_004
+    text: channel
+    start_frame: 1290
+    end_frame: 1320
+    confidence: 0.99
+    speaker_id: spk_1
+  - word_id: w_005
+    text: pricing
+    start_frame: 1950
+    end_frame: 2010
+    confidence: 0.99
+    speaker_id: spk_1
+  - word_id: w_006
+    text: pricing
+    start_frame: 4800
+    end_frame: 4860
+    confidence: 0.99
+    speaker_id: spk_1
+  - word_id: w_007
+    text: pricing
+    start_frame: 5850
+    end_frame: 5910
+    confidence: 0.99
+    speaker_id: spk_1
+steps:
+- instruction: "Add a caption 'Welcome!' when I say welcome to the channel"
+  expected_status: applied
+  expected_operations:
+  - ADD_CAPTION
+- instruction: "Cut the first 30 seconds"
+  expected_status: applied
+  expected_operations:
+  - CUT_RANGE
+- instruction: "Remove the part about pricing"
+  expected_status: needs_clarification
+- instruction: "Remove the part about pricing"
+  clarification_response: "the second one"
+  expected_status: applied
+  expected_operations:
+  - CUT_RANGE
+- instruction: "Speed up from 1:00 to 1:30 by 2x"
+  expected_status: applied
+  expected_operations:
+  - SET_SPEED
+- instruction: "Actually, put the intro back"
+  expected_status: applied
+  expected_operations:
+  - COMPENSATE_EVENT
+- instruction: "undo"
+  expected_status: applied
+  expected_operations:
+  - UNDO
+- instruction: "Make that caption red"
+  expected_status: applied
+  expected_operations:
+  - UPDATE_CAPTION
+  render: true

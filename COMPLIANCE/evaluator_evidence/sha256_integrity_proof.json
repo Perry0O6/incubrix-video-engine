@@ -1,0 +1,9 @@
+{
+  "source_file": "source_b.mp4",
+  "source_sha256_before": "311feaa487d2cc2b2273dda35228a644543e772fd7e4a57fb80caeb4610e9d59",
+  "source_sha256_after": "311feaa487d2cc2b2273dda35228a644543e772fd7e4a57fb80caeb4610e9d59",
+  "sha256_match": true,
+  "render_sha256": "8546876318bf225ba383a8e3fee93e26e63bc3a598cbb4ad87c9580fade8e840",
+  "is_distinct_artifact": true,
+  "status": "PASS"
+}

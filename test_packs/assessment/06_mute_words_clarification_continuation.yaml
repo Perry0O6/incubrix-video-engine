@@ -1,0 +1,30 @@
+session_id: session_06_mute_words_clarification_continuation
+description: Under-specified mute target word triggers clarification then resolves
+  via continuation
+source:
+  duration_frames: 150
+  fps_num: 30
+transcript:
+  version: 1
+  stt_provider: mock
+  words:
+  - word_id: w_001
+    text: hello
+    start_frame: 0
+    end_frame: 15
+  - word_id: w_002
+    text: world
+    start_frame: 15
+    end_frame: 30
+  - word_id: w_003
+    text: hello
+    start_frame: 45
+    end_frame: 60
+steps:
+- instruction: mute word hello
+  expected_status: needs_clarification
+- instruction: mute word hello
+  clarification_response: All occurrences
+  expected_status: applied
+  expected_operations:
+  - MUTE_WORDS

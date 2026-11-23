@@ -1,0 +1,66 @@
+session_id: session_23_multi_speaker_interview
+description: Two-speaker interview video demonstrating multi-speaker dialogue editing and rendering
+source:
+  duration_frames: 300
+  fps_num: 30
+transcript:
+  version: 1
+  stt_provider: mock
+  speakers:
+  - speaker_id: spk_host
+    display_label: "Alice (Host)"
+    role: host
+  - speaker_id: spk_guest
+    display_label: "Bob (Guest)"
+    role: guest
+  words:
+  - word_id: w_001
+    text: welcome
+    start_frame: 10
+    end_frame: 25
+    confidence: 0.98
+    speaker_id: spk_host
+  - word_id: w_002
+    text: everyone
+    start_frame: 25
+    end_frame: 40
+    confidence: 0.97
+    speaker_id: spk_host
+  - word_id: w_003
+    text: thanks
+    start_frame: 60
+    end_frame: 75
+    confidence: 0.99
+    speaker_id: spk_guest
+  - word_id: w_004
+    text: alice
+    start_frame: 75
+    end_frame: 90
+    confidence: 0.99
+    speaker_id: spk_guest
+  - word_id: w_005
+    text: product
+    start_frame: 120
+    end_frame: 140
+    confidence: 0.99
+    speaker_id: spk_guest
+  - word_id: w_006
+    text: launch
+    start_frame: 140
+    end_frame: 160
+    confidence: 0.99
+    speaker_id: spk_guest
+steps:
+- instruction: "cut first 1s"
+  expected_status: applied
+  expected_operations:
+  - CUT_RANGE
+- instruction: "add caption 'Next Week!' on word launch"
+  expected_status: applied
+  expected_operations:
+  - ADD_CAPTION
+- instruction: "speed up 2x"
+  expected_status: applied
+  expected_operations:
+  - SET_SPEED
+  render: true

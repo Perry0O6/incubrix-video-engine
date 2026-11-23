@@ -1,0 +1,26 @@
+session_id: session_21_restore_cut_intro
+description: Selective restoration of earlier cut intro while preserving downstream edits
+source:
+  duration_frames: 150
+  fps_num: 30
+steps:
+- instruction: cut first 1s
+  expected_status: applied
+  expected_operations:
+  - CUT_RANGE
+- instruction: speed up 2x
+  expected_status: applied
+  expected_operations:
+  - SET_SPEED
+- instruction: Actually, put the intro back
+  expected_status: applied
+  expected_operations:
+  - COMPENSATE_EVENT
+- instruction: undo
+  expected_status: applied
+  expected_operations:
+  - UNDO
+- instruction: redo
+  expected_status: applied
+  expected_operations:
+  - REDO

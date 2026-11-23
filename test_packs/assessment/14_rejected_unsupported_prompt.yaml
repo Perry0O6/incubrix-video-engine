@@ -1,0 +1,10 @@
+session_id: session_14_rejected_unsupported_prompt
+description: Unsupported natural language instruction is safely rejected without mutating
+  timeline
+source:
+  duration_frames: 150
+  fps_num: 30
+steps:
+- instruction: generate 3D photorealistic dragon flying
+  expected_status: rejected
+  expected_rejection_code: INVALID_REQUEST

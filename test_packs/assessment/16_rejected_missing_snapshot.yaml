@@ -1,0 +1,10 @@
+session_id: session_16_rejected_missing_snapshot
+description: Evidence-requiring filler removal without analysis snapshot is rejected
+  safely
+source:
+  duration_frames: 150
+  fps_num: 30
+steps:
+- instruction: remove fillers
+  expected_status: rejected
+  expected_rejection_code: IMPOSSIBLE_OPERATION

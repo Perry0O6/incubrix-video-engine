@@ -1,0 +1,44 @@
+[
+  {
+    "step": 3,
+    "instruction": "Add a caption 'Welcome!'",
+    "status": "applied"
+  },
+  {
+    "step": 4,
+    "instruction": "Cut the first 30 seconds",
+    "status": "applied"
+  },
+  {
+    "step": 5,
+    "instruction": "Remove the part about pricing",
+    "status": "needs_clarification"
+  },
+  {
+    "step": 6,
+    "instruction": "Clarification: the second one",
+    "status": "applied"
+  },
+  {
+    "step": 7,
+    "instruction": "Speed up from 1:00 to 1:30 by 2x",
+    "status": "applied"
+  },
+  {
+    "step": 8,
+    "instruction": "Actually, put the intro back",
+    "status": "applied",
+    "op": "COMPENSATE_EVENT"
+  },
+  {
+    "step": 9,
+    "instruction": "undo",
+    "status": "applied",
+    "op": "UNDO"
+  },
+  {
+    "step": 10,
+    "instruction": "Make that caption red",
+    "status": "applied"
+  }
+]
